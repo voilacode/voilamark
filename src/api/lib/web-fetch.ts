@@ -82,11 +82,18 @@ async function rawFetch(url: string, timeoutMs: number, redirects = 3): Promise<
   }
 }
 
+/** Test mode only: canned pages keyed by URL (with or without a trailing slash). */
+export const webMock = { pages: {} as Record<string, string>, reset() { this.pages = {}; } };
+
 export interface PageText { url: string; title: string; description: string; text: string; links: string[]; emails: string[]; phones: string[] }
 
 /** Fetch one page after the robots.txt check; returns readable text and same-site links. */
 export async function fetchPage(url: string): Promise<PageText> {
-  if (env.providerMode === 'mock') throw new FetchBlocked('Web fetching is disabled in test mode');
+  if (env.providerMode === 'mock') {
+    const html = webMock.pages[url] ?? webMock.pages[url.replace(/\/$/, '')] ?? webMock.pages[`${url}/`];
+    if (html === undefined) throw new FetchBlocked('Not available in test mode');
+    return extract(html, url);
+  }
   const u = await assertPublicUrl(url);
   if (!(await robotsAllowed(u))) throw new FetchBlocked(`robots.txt does not allow fetching ${u.pathname}`);
   const r = await rawFetch(u.href, 12_000);

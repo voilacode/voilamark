@@ -26,3 +26,16 @@ export async function scheduleTick() {
     try { await fn(); } catch (e: any) { logger.warn('schedule step failed', { error: String(e?.message || e) }); }
   }
 }
+
+/** Approved discovery schedules → a search per due run, within the customer's monthly search limit. */
+registerSchedule(async () => {
+  const d = await db();
+  const due = await d.discoverySchedule.findMany({ where: { enabled: true, approvedAt: { not: null }, nextRunAt: { lte: new Date() } }, take: 20 });
+  for (const sc of due) {
+    const next = new Date(Date.now() + (sc.cadence === 'DAILY' ? 1 : 7) * 86400_000);
+    const claimed = await d.discoverySchedule.updateMany({ where: { id: sc.id, nextRunAt: sc.nextRunAt }, data: { nextRunAt: next, lastRunAt: new Date() } });
+    if (!claimed.count) continue;
+    const s = await d.discoverySearch.create({ data: { customerId: sc.customerId, mode: sc.mode, brief: sc.brief, filters: { ...(sc.filters as any), maxQueries: sc.queriesPerRun }, provider: 'serper', scheduleId: sc.id, createdById: sc.createdById } });
+    await enqueue({ type: 'discovery.run', customerId: sc.customerId, payload: { searchId: s.id }, dedupeKey: `discovery:${s.id}`, maxAttempts: 3 });
+  }
+});
