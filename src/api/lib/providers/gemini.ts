@@ -58,8 +58,14 @@ export async function geminiGenerateImage(o: {
     const j: any = await res.json().catch(() => ({}));
     const usage = j.usageMetadata;
     await recordCall(ledgerId, { costMicroUsd: res.ok ? price * 1e6 : 0, inputTokens: usage?.promptTokenCount, outputTokens: usage?.candidatesTokenCount, model });
-    if (res.status === 400 || res.status === 401 || res.status === 403) throw new ProviderUnavailable(`Gemini refused the request: ${j.error?.message ?? res.status}`);
-    if (!res.ok) throw new Error(`Gemini returned HTTP ${res.status}`);
+    const reason = String(j.error?.message ?? '').replace(/\s+/g, ' ').slice(0, 300);
+    if (res.status === 400 || res.status === 401 || res.status === 403) throw new ProviderUnavailable(`Gemini refused the request: ${reason || res.status}`);
+    if (res.status === 429) {
+      // Zero quota (typically: no billing on the Google project) will never succeed on retry.
+      if (/limit: 0|billing|free[_ ]tier|exceeded your current quota/i.test(reason)) throw new ProviderUnavailable(`Gemini quota is not available for this key: ${reason || 'quota exceeded'}. Image models need billing enabled on the Google Cloud project.`);
+      throw new Error(`Gemini rate limit reached, will retry: ${reason || 'HTTP 429'}`);
+    }
+    if (!res.ok) throw new Error(`Gemini returned HTTP ${res.status}${reason ? `: ${reason}` : ''}`);
     const img = (j.candidates?.[0]?.content?.parts ?? []).find((p: any) => p.inlineData?.data);
     if (!img) throw new Error(j.candidates?.[0]?.finishReason === 'SAFETY' ? 'Gemini blocked this prompt for safety reasons.' : 'Gemini returned no image.');
     return { buffer: await sharp(Buffer.from(img.inlineData.data, 'base64')).png().toBuffer(), model };

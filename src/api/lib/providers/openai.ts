@@ -41,7 +41,11 @@ export async function pickModel(kind: 'text' | 'image'): Promise<string> {
   if (env.providerMode === 'mock') return kind === 'text' ? 'mock-text' : 'mock-image';
   const prefs = (await getSetting('models'))[kind];
   const ids = new Set(await availableModels());
-  const found = prefs.find((p) => ids.has(p));
+  let found = prefs.find((p) => ids.has(p));
+  if (!found && kind === 'image') {
+    // Safety net: the newest undated gpt-image model this account has, when the preference list is out of date.
+    found = [...ids].filter((m) => /^gpt-image-[\d.]+(-[a-z]+)?$/.test(m)).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))[0];
+  }
   if (!found) throw new ProviderUnavailable(`None of the preferred ${kind} models (${prefs.join(', ')}) is available to this OpenAI account.`);
   return found;
 }
