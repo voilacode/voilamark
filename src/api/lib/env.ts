@@ -13,9 +13,9 @@ const str = (path: string, fallback = ''): string => {
 };
 
 export const env = {
-  get nodeEnv() { return str('node.env', 'development'); },
-  get isProd() { return str('node.env') === 'production'; },
-  get isTest() { return str('node.env') === 'test'; },
+  get nodeEnv() { return str('app.environment', 'development'); },
+  get isProd() { return this.nodeEnv === 'production'; },
+  get isTest() { return this.nodeEnv === 'test'; },
   get port() { return Number(str('vm.api.port', '3020')); },
   get appBaseUrl() { return str('app.base.url', 'http://localhost:5173').replace(/\/$/, ''); },
   get publicApiUrl() { return str('public.api.url', 'http://localhost:3000').replace(/\/$/, ''); },

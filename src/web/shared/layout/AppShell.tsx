@@ -103,7 +103,7 @@ function Shell({ nav, children, width, title }: { nav: NavItem[]; children: Reac
           <NotificationsButton compact />
         </header>
         <main id="main" className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
-          <div className={cx(frame, 'vm-enter')}>{children}</div>
+          <div className={frame}>{children}</div>
         </main>
       </div>
 
