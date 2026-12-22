@@ -4,10 +4,10 @@
  */
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FileText, GalleryHorizontalEnd, Tag, Megaphone, GraduationCap, BadgePercent, Clapperboard, PenTool, Sparkles, ArrowLeft, Check } from 'lucide-react';
+import { FileText, GalleryHorizontalEnd, Tag, Megaphone, GraduationCap, BadgePercent, Clapperboard, PenTool, Sparkles, ArrowLeft, Check, PenLine } from 'lucide-react';
 import { api } from '../../../shared/lib/api';
 import { useApi } from '../../../shared/lib/useApi';
-import { Button, Field, Input, Select, Textarea, ErrorNote, Notice, Segmented, cx } from '../../../shared/ui/core';
+import { Button, Field, Input, Select, Textarea, TagInput, ErrorNote, Notice, Segmented, cx } from '../../../shared/ui/core';
 import { LinkedInPreview } from '../../../shared/ui/LinkedInPreview';
 import { Skeleton } from '../../../shared/ui/skeleton';
 import type { CustomerLite } from '../../../shared/layout/scope';
@@ -33,6 +33,8 @@ export function CreatePanel({ customer, onClose }: { customer: CustomerLite; onC
   const [aspect, setAspect] = useState('1:1');
   const [seconds, setSeconds] = useState(20);
   const [genId, setGenId] = useState<string | null>(null);
+  const [mode, setMode] = useState<'ai' | 'manual'>('ai');
+  const [manual, setManual] = useState({ title: '', caption: '', hashtags: [] as string[] });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const { data: forms } = useApi<any>(`/forms?customerId=${customer.id}`);
@@ -58,6 +60,19 @@ export function CreatePanel({ customer, onClose }: { customer: CustomerLite; onC
       const r = await api.post('/content/generate', { customerId: customer.id, type, objective, cta: cta || undefined, formId: formId || undefined, count: Number(count) });
       setGenId(r.generation.id);
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  };
+
+  /** Write it yourself: a normal draft, no AI involved. */
+  const createManual = async () => {
+    setBusy(true); setErr(null);
+    try {
+      const form = forms?.forms?.find((f: any) => f.id === formId);
+      let caption = manual.caption.trim();
+      if (form && !caption.includes(form.url)) caption = `${caption}\n\n${cta || 'Enquire here'}: ${form.url}`;
+      const r = await api.post('/content', { customerId: customer.id, type, title: manual.title.trim() || caption.split('\n')[0].slice(0, 80) || 'Untitled post', caption });
+      await api.patch(`/content/${r.content.id}`, { hashtags: manual.hashtags, cta: cta || null, formId: formId || null });
+      navigate(`/marketing/post/${r.content.id}?customer=${customer.id}`);
+    } catch (e: any) { setErr(e.message); setBusy(false); }
   };
 
   const choose = async (index: number) => {
@@ -95,6 +110,25 @@ export function CreatePanel({ customer, onClose }: { customer: CustomerLite; onC
         <div className="surface flex flex-col gap-4 self-start p-5">
           <div className="flex items-center gap-2.5"><span className="flex size-8 items-center justify-center rounded-md bg-soft text-primary"><fmt.icon className="size-4" /></span><p className="t-section">{fmt.label}</p></div>
           {err && <ErrorNote>{err}</ErrorNote>}
+          {type !== 'VIDEO' && type !== 'CUSTOM' && <Segmented value={mode} onChange={setMode} items={[{ value: 'ai', label: 'Write with AI' }, { value: 'manual', label: 'Write it myself' }]} />}
+          {mode === 'manual' && type !== 'VIDEO' && type !== 'CUSTOM' ? (
+            <>
+              <Field label="Internal title" hint="For your team; not published."><Input value={manual.title} onChange={(e) => setManual({ ...manual, title: e.target.value })} placeholder="March check-ups announcement" /></Field>
+              <Field label="Post text" aside={<span className={cx('text-[12px] tabular', manual.caption.length > 2800 ? 'text-error' : 'text-muted-foreground')}>{manual.caption.length} / 3,000</span>} hint="The first two lines show before “…more”.">
+                <Textarea rows={9} value={manual.caption} onChange={(e) => setManual({ ...manual, caption: e.target.value })} placeholder="Write the LinkedIn post exactly as it should appear." />
+              </Field>
+              <Field label="Hashtags"><TagInput value={manual.hashtags} onChange={(hashtags) => setManual({ ...manual, hashtags: hashtags.map((h) => h.replace(/^#/, '').replace(/\s+/g, '')) })} max={12} placeholder="Add a hashtag" /></Field>
+              <Field label="Call to action"><Input value={cta} onChange={(e) => setCta(e.target.value)} /></Field>
+              <Field label="Enquiry form" hint="The form link is added to the end of the post.">
+                <Select value={formId} onChange={(e) => setFormId(e.target.value)}>
+                  <option value="">No form</option>
+                  {forms?.forms?.filter((f: any) => f.isActive).map((f: any) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                </Select>
+              </Field>
+              <Button variant="primary" loading={busy} disabled={manual.caption.trim().length < 2 || manual.caption.length > 3000} onClick={createManual} icon={<PenLine className="size-4" />}>Create post</Button>
+              <p className="text-[12.5px] text-muted-foreground">Next you can add images or a video, then send it for approval.</p>
+            </>
+          ) : (<>
           <Field label={type === 'CUSTOM' ? 'Headline for the design' : 'What should this achieve?'} hint={type === 'CUSTOM' ? undefined : 'Describe the message, offer or moment. Be specific.'}>
             <Textarea rows={4} value={objective} onChange={(e) => setObjective(e.target.value)} placeholder={type === 'VIDEO' ? 'Show clinic owners how online booking shortens waiting rooms.' : 'Invite HR managers in Hyderabad to book annual employee health check-ups before March.'} />
           </Field>
@@ -117,10 +151,12 @@ export function CreatePanel({ customer, onClose }: { customer: CustomerLite; onC
           <Button variant="primary" loading={busy || pending} disabled={objective.trim().length < 3} onClick={start} icon={<Sparkles className="size-4" />}>
             {type === 'VIDEO' ? 'Write script and storyboard' : type === 'CUSTOM' ? 'Open the editor' : pending ? 'Writing concepts…' : genId ? 'Write new concepts' : 'Write concepts'}
           </Button>
+          </>)}
         </div>
 
         <div className="min-w-0">
-          {!genId && type !== 'VIDEO' && type !== 'CUSTOM' && <Notice title="How this works">VoilaMark drafts {count === '3' ? 'three concepts with different angles' : 'one concept'} from the brief and the customer's brand profile. Pick one to edit; nothing is published without the customer's approval.</Notice>}
+          {mode === 'manual' && type !== 'VIDEO' && type !== 'CUSTOM' && <div className="mx-auto max-w-[555px]"><p className="t-label mb-2">Preview</p><LinkedInPreview author={customer.name} authorSub={customer.industry} avatarUrl={customer.logoUrl} caption={manual.caption || 'Your post text appears here as it will on LinkedIn.'} hashtags={manual.hashtags} mediaPlaceholder="Add images or a video after creating the post" /></div>}
+          {mode === 'ai' && !genId && type !== 'VIDEO' && type !== 'CUSTOM' && <Notice title="How this works">VoilaMark drafts {count === '3' ? 'three concepts with different angles' : 'one concept'} from the brief and the customer's brand profile. Pick one to edit; nothing is published without the customer's approval.</Notice>}
           {pending && <div className="grid gap-4 lg:grid-cols-3">{[0, 1, 2].slice(0, Number(count)).map((i) => <div key={i} className="surface flex flex-col gap-3 p-4"><Skeleton className="h-9 w-40" /><Skeleton className="h-24 w-full" /><Skeleton className="aspect-[1.6] w-full" /></div>)}</div>}
           {g && ['FAILED', 'BLOCKED'].includes(g.status) && <ErrorNote>{g.error}</ErrorNote>}
           {concepts.length > 0 && (
