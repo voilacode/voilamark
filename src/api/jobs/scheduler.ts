@@ -7,6 +7,7 @@ import { enqueue } from '../lib/queue.js';
 import { publishJobKey } from '../features/content/content.route.js';
 import { log } from '../lib/core.js';
 import { queueDueEmails } from './campaign.job.js';
+import { queueInboxSyncs } from './inbox.job.js';
 
 const logger = log('scheduler');
 const extra: Array<() => Promise<void>> = [];
@@ -42,3 +43,4 @@ registerSchedule(async () => {
 });
 
 registerSchedule(queueDueEmails);
+registerSchedule(queueInboxSyncs);
