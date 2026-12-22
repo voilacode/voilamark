@@ -46,6 +46,7 @@ describe('AI content, images and approval (part of acceptance test 2)', () => {
     await drain();
     const imgs = await d.asset.findMany({ where: { customerId, kind: 'GENERATED_IMAGE' } });
     expect(imgs).toHaveLength(2);
+    expect((await d.contentItem.findUniqueOrThrow({ where: { id: contentId } })).mediaAssetIds).toHaveLength(1); // first image attached automatically
     const charges = await d.usageLedger.findMany({ where: { customerId, kind: 'AI_IMAGE' } });
     expect(charges).toHaveLength(2);
     expect(charges.every((c) => c.calls === 1)).toBe(true);

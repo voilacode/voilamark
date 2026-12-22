@@ -74,6 +74,15 @@ export async function creativeImages(job: Job) {
       }
     }
     if (!made) throw lastErr ?? new Error('No image was produced');
+    // A post without a picture gets the first new image straight away (it can be swapped any time).
+    if (input.contentId) {
+      const post = await d.contentItem.findFirst({ where: { id: input.contentId, customerId: gen.customerId } });
+      const first = await d.asset.findFirst({ where: { customerId: gen.customerId, kind: 'GENERATED_IMAGE', meta: { path: ['generationId'], equals: gen.id } }, orderBy: { createdAt: 'asc' } });
+      if (post && first && !post.mediaAssetIds.length && ['DRAFT', 'CHANGES_REQUESTED'].includes(post.status)) {
+        await d.contentItem.update({ where: { id: post.id }, data: { mediaAssetIds: [first.id] } });
+        await d.contentEvent.create({ data: { contentId: post.id, customerId: post.customerId, action: 'MEDIA_UPDATED', comment: 'AI image attached', actorId: gen.createdById } });
+      }
+    }
     await d.aiGeneration.update({ where: { id: gen.id }, data: { status: 'SUCCEEDED', output: { prompt, produced: made, requested: input.variations, partialError: lastErr ? String(lastErr.message).slice(0, 200) : null }, error: null } });
   } catch (e) { await failGeneration(gen.id, e); }
 }
