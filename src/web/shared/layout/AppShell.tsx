@@ -46,11 +46,11 @@ export const CUSTOMER_NAV: NavItem[] = [
 const STAFF: Role[] = ['SUPER_ADMIN', 'EMPLOYEE'];
 
 /** Wrap every agency page. `width` picks the content frame for the page's layout. */
-export function AgencyPage({ children, width = 'wide', title }: { children: ReactNode; width?: 'wide' | 'full' | 'narrow'; title?: string }) {
+export function AgencyPage({ children, width = 'wide', title, bare }: { children: ReactNode; width?: 'wide' | 'full' | 'narrow'; title?: string; bare?: boolean }) {
   return (
     <Guard roles={STAFF}>
       <ScopeProvider>
-        <Shell nav={AGENCY_NAV} width={width} title={title}>{children}</Shell>
+        {bare ? <Bare title={title}>{children}</Bare> : <Shell nav={AGENCY_NAV} width={width} title={title}>{children}</Shell>}
       </ScopeProvider>
     </Guard>
   );
@@ -62,6 +62,12 @@ export function PortalPage({ children, width = 'wide', title }: { children: Reac
       <Shell nav={CUSTOMER_NAV} width={width} title={title}>{children}</Shell>
     </Guard>
   );
+}
+
+/** Focused full-screen workspace (creative editor): no navigation chrome. */
+function Bare({ children, title }: { children: ReactNode; title?: string }) {
+  useEffect(() => { if (title) document.title = `${title} · VoilaMark`; }, [title]);
+  return <div className="h-dvh overflow-hidden bg-background">{children}</div>;
 }
 
 function Shell({ nav, children, width, title }: { nav: NavItem[]; children: ReactNode; width: 'wide' | 'full' | 'narrow'; title?: string }) {
