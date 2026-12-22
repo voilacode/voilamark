@@ -1,0 +1,2081 @@
+[
+  {
+    "page": "landing",
+    "url": "/",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "login",
+    "url": "/login",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "public-form",
+    "url": "/f/zk35t3en50",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "landing",
+    "url": "/",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "login",
+    "url": "/login",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "public-form",
+    "url": "/f/zk35t3en50",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "landing",
+    "url": "/",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "login",
+    "url": "/login",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "public-form",
+    "url": "/f/zk35t3en50",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "landing",
+    "url": "/",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "login",
+    "url": "/login",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "public-form",
+    "url": "/f/zk35t3en50",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "landing",
+    "url": "/",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "login",
+    "url": "/login",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "public-form",
+    "url": "/f/zk35t3en50",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-dashboard",
+    "url": "/dashboard",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-customers",
+    "url": "/customers",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-customer-brand",
+    "url": "/customers/cmxyovzc00000itvnqjet999g?tab=brand",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-enrollment-step3",
+    "url": "/customers/enroll?id=cmxyq61qy0004itjwgxrvft4r",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-create",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&create=1",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-content",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=library",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-calendar",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=calendar",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-approvals",
+    "url": "/marketing?tab=approvals",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-forms",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=forms",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-assets",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=assets",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "post-studio",
+    "url": "/marketing/post/cmxyq628k000titjwflrks2vn?customer=cmxyovzc00000itvnqjet999g",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "creative-editor",
+    "url": "/marketing/design/cmxyowdx80003itvds91o8isw?customer=cmxyovzc00000itvnqjet999g",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "lead-finder",
+    "url": "/lead-finder?customer=cmxyq61qu0000itjw1t7e44wm",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "lead-finder-queue",
+    "url": "/lead-finder?customer=cmxyq61qu0000itjw1t7e44wm&tab=queue",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "campaigns",
+    "url": "/campaigns",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "campaign-builder-template",
+    "url": "/campaigns/cmxyq62dj0043itjwfvehdbkr?customer=cmxyq61qu0000itjw1t7e44wm&step=3",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "campaign-builder-approve",
+    "url": "/campaigns/cmxyq62dj0043itjwfvehdbkr?customer=cmxyq61qu0000itjw1t7e44wm&step=5",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "inbox",
+    "url": "/inbox?customer=cmxyovzc00000itvnqjet999g&thread=cmxyq62dp0046itjwcauwxf43",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "crm-pipeline",
+    "url": "/crm?customer=cmxyovzc00000itvnqjet999g&view=pipeline",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "crm-leads",
+    "url": "/crm?customer=cmxyovzc00000itvnqjet999g&view=leads",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "crm-lead-drawer",
+    "url": "/crm?customer=cmxyovzc00000itvnqjet999g&view=leads&lead=cmxyq62ct002yitjwe0cjk36i",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "reports",
+    "url": "/reports?customer=cmxyovzc00000itvnqjet999g",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "settings-integrations",
+    "url": "/settings?tab=integrations",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "settings-team",
+    "url": "/settings?tab=team",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-dashboard",
+    "url": "/dashboard",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-customers",
+    "url": "/customers",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-customer-brand",
+    "url": "/customers/cmxyovzc00000itvnqjet999g?tab=brand",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-enrollment-step3",
+    "url": "/customers/enroll?id=cmxyq61qy0004itjwgxrvft4r",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-create",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&create=1",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-content",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=library",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-calendar",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=calendar",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-approvals",
+    "url": "/marketing?tab=approvals",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-forms",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=forms",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-assets",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=assets",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "post-studio",
+    "url": "/marketing/post/cmxyq628k000titjwflrks2vn?customer=cmxyovzc00000itvnqjet999g",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "creative-editor",
+    "url": "/marketing/design/cmxyowdx80003itvds91o8isw?customer=cmxyovzc00000itvnqjet999g",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "lead-finder",
+    "url": "/lead-finder?customer=cmxyq61qu0000itjw1t7e44wm",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "lead-finder-queue",
+    "url": "/lead-finder?customer=cmxyq61qu0000itjw1t7e44wm&tab=queue",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "campaigns",
+    "url": "/campaigns",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "campaign-builder-template",
+    "url": "/campaigns/cmxyq62dj0043itjwfvehdbkr?customer=cmxyq61qu0000itjw1t7e44wm&step=3",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "campaign-builder-approve",
+    "url": "/campaigns/cmxyq62dj0043itjwfvehdbkr?customer=cmxyq61qu0000itjw1t7e44wm&step=5",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "inbox",
+    "url": "/inbox?customer=cmxyovzc00000itvnqjet999g&thread=cmxyq62dp0046itjwcauwxf43",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "crm-pipeline",
+    "url": "/crm?customer=cmxyovzc00000itvnqjet999g&view=pipeline",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "crm-leads",
+    "url": "/crm?customer=cmxyovzc00000itvnqjet999g&view=leads",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "crm-lead-drawer",
+    "url": "/crm?customer=cmxyovzc00000itvnqjet999g&view=leads&lead=cmxyq62ct002yitjwe0cjk36i",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "reports",
+    "url": "/reports?customer=cmxyovzc00000itvnqjet999g",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "settings-integrations",
+    "url": "/settings?tab=integrations",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "settings-team",
+    "url": "/settings?tab=team",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-dashboard",
+    "url": "/dashboard",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-customers",
+    "url": "/customers",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-customer-brand",
+    "url": "/customers/cmxyovzc00000itvnqjet999g?tab=brand",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-enrollment-step3",
+    "url": "/customers/enroll?id=cmxyq61qy0004itjwgxrvft4r",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-create",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&create=1",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-content",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=library",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-calendar",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=calendar",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-approvals",
+    "url": "/marketing?tab=approvals",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-forms",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=forms",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-assets",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=assets",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "post-studio",
+    "url": "/marketing/post/cmxyq628k000titjwflrks2vn?customer=cmxyovzc00000itvnqjet999g",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "creative-editor",
+    "url": "/marketing/design/cmxyowdx80003itvds91o8isw?customer=cmxyovzc00000itvnqjet999g",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "lead-finder",
+    "url": "/lead-finder?customer=cmxyq61qu0000itjw1t7e44wm",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "lead-finder-queue",
+    "url": "/lead-finder?customer=cmxyq61qu0000itjw1t7e44wm&tab=queue",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "campaigns",
+    "url": "/campaigns",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "campaign-builder-template",
+    "url": "/campaigns/cmxyq62dj0043itjwfvehdbkr?customer=cmxyq61qu0000itjw1t7e44wm&step=3",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "campaign-builder-approve",
+    "url": "/campaigns/cmxyq62dj0043itjwfvehdbkr?customer=cmxyq61qu0000itjw1t7e44wm&step=5",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "inbox",
+    "url": "/inbox?customer=cmxyovzc00000itvnqjet999g&thread=cmxyq62dp0046itjwcauwxf43",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "crm-pipeline",
+    "url": "/crm?customer=cmxyovzc00000itvnqjet999g&view=pipeline",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "crm-leads",
+    "url": "/crm?customer=cmxyovzc00000itvnqjet999g&view=leads",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "crm-lead-drawer",
+    "url": "/crm?customer=cmxyovzc00000itvnqjet999g&view=leads&lead=cmxyq62ct002yitjwe0cjk36i",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "reports",
+    "url": "/reports?customer=cmxyovzc00000itvnqjet999g",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "settings-integrations",
+    "url": "/settings?tab=integrations",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "settings-team",
+    "url": "/settings?tab=team",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-dashboard",
+    "url": "/dashboard",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-customers",
+    "url": "/customers",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-customer-brand",
+    "url": "/customers/cmxyovzc00000itvnqjet999g?tab=brand",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-enrollment-step3",
+    "url": "/customers/enroll?id=cmxyq61qy0004itjwgxrvft4r",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-create",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&create=1",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-content",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=library",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-calendar",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=calendar",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-approvals",
+    "url": "/marketing?tab=approvals",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-forms",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=forms",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-assets",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=assets",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "post-studio",
+    "url": "/marketing/post/cmxyq628k000titjwflrks2vn?customer=cmxyovzc00000itvnqjet999g",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "creative-editor",
+    "url": "/marketing/design/cmxyowdx80003itvds91o8isw?customer=cmxyovzc00000itvnqjet999g",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 1,
+    "consoleErrors": []
+  },
+  {
+    "page": "lead-finder",
+    "url": "/lead-finder?customer=cmxyq61qu0000itjw1t7e44wm",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "lead-finder-queue",
+    "url": "/lead-finder?customer=cmxyq61qu0000itjw1t7e44wm&tab=queue",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "campaigns",
+    "url": "/campaigns",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "campaign-builder-template",
+    "url": "/campaigns/cmxyq62dj0043itjwfvehdbkr?customer=cmxyq61qu0000itjw1t7e44wm&step=3",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "campaign-builder-approve",
+    "url": "/campaigns/cmxyq62dj0043itjwfvehdbkr?customer=cmxyq61qu0000itjw1t7e44wm&step=5",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "inbox",
+    "url": "/inbox?customer=cmxyovzc00000itvnqjet999g&thread=cmxyq62dp0046itjwcauwxf43",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "crm-pipeline",
+    "url": "/crm?customer=cmxyovzc00000itvnqjet999g&view=pipeline",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "crm-leads",
+    "url": "/crm?customer=cmxyovzc00000itvnqjet999g&view=leads",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "crm-lead-drawer",
+    "url": "/crm?customer=cmxyovzc00000itvnqjet999g&view=leads&lead=cmxyq62ct002yitjwe0cjk36i",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "reports",
+    "url": "/reports?customer=cmxyovzc00000itvnqjet999g",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "settings-integrations",
+    "url": "/settings?tab=integrations",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "settings-team",
+    "url": "/settings?tab=team",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-dashboard",
+    "url": "/dashboard",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-customers",
+    "url": "/customers",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-customer-brand",
+    "url": "/customers/cmxyovzc00000itvnqjet999g?tab=brand",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-enrollment-step3",
+    "url": "/customers/enroll?id=cmxyq61qy0004itjwgxrvft4r",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-create",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&create=1",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-content",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=library",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-calendar",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=calendar",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-approvals",
+    "url": "/marketing?tab=approvals",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-forms",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=forms",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-assets",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=assets",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "post-studio",
+    "url": "/marketing/post/cmxyq628k000titjwflrks2vn?customer=cmxyovzc00000itvnqjet999g",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "creative-editor",
+    "url": "/marketing/design/cmxyowdx80003itvds91o8isw?customer=cmxyovzc00000itvnqjet999g",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "lead-finder",
+    "url": "/lead-finder?customer=cmxyq61qu0000itjw1t7e44wm",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "lead-finder-queue",
+    "url": "/lead-finder?customer=cmxyq61qu0000itjw1t7e44wm&tab=queue",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "campaigns",
+    "url": "/campaigns",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "campaign-builder-template",
+    "url": "/campaigns/cmxyq62dj0043itjwfvehdbkr?customer=cmxyq61qu0000itjw1t7e44wm&step=3",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "campaign-builder-approve",
+    "url": "/campaigns/cmxyq62dj0043itjwfvehdbkr?customer=cmxyq61qu0000itjw1t7e44wm&step=5",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "inbox",
+    "url": "/inbox?customer=cmxyovzc00000itvnqjet999g&thread=cmxyq62dp0046itjwcauwxf43",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "crm-pipeline",
+    "url": "/crm?customer=cmxyovzc00000itvnqjet999g&view=pipeline",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "crm-leads",
+    "url": "/crm?customer=cmxyovzc00000itvnqjet999g&view=leads",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "crm-lead-drawer",
+    "url": "/crm?customer=cmxyovzc00000itvnqjet999g&view=leads&lead=cmxyq62ct002yitjwe0cjk36i",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "reports",
+    "url": "/reports?customer=cmxyovzc00000itvnqjet999g",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "settings-integrations",
+    "url": "/settings?tab=integrations",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "settings-team",
+    "url": "/settings?tab=team",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-overview",
+    "url": "/portal",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-content",
+    "url": "/portal/content",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-leads",
+    "url": "/portal/leads?tab=all",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-inbox",
+    "url": "/portal/inbox",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-pipeline",
+    "url": "/portal/pipeline",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-reports",
+    "url": "/portal/reports",
+    "width": 1440,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-overview",
+    "url": "/portal",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-content",
+    "url": "/portal/content",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-leads",
+    "url": "/portal/leads?tab=all",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-inbox",
+    "url": "/portal/inbox",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-pipeline",
+    "url": "/portal/pipeline",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-reports",
+    "url": "/portal/reports",
+    "width": 1280,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-overview",
+    "url": "/portal",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-content",
+    "url": "/portal/content",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-leads",
+    "url": "/portal/leads?tab=all",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-inbox",
+    "url": "/portal/inbox",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-pipeline",
+    "url": "/portal/pipeline",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-reports",
+    "url": "/portal/reports",
+    "width": 1024,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-overview",
+    "url": "/portal",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-content",
+    "url": "/portal/content",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-leads",
+    "url": "/portal/leads?tab=all",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-inbox",
+    "url": "/portal/inbox",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-pipeline",
+    "url": "/portal/pipeline",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-reports",
+    "url": "/portal/reports",
+    "width": 768,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-overview",
+    "url": "/portal",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-content",
+    "url": "/portal/content",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-leads",
+    "url": "/portal/leads?tab=all",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-inbox",
+    "url": "/portal/inbox",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-pipeline",
+    "url": "/portal/pipeline",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-reports",
+    "url": "/portal/reports",
+    "width": 390,
+    "mode": "light",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "landing",
+    "url": "/",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "login",
+    "url": "/login",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "public-form",
+    "url": "/f/zk35t3en50",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "landing",
+    "url": "/",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "login",
+    "url": "/login",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "public-form",
+    "url": "/f/zk35t3en50",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-dashboard",
+    "url": "/dashboard",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-customers",
+    "url": "/customers",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-customer-brand",
+    "url": "/customers/cmxyovzc00000itvnqjet999g?tab=brand",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-enrollment-step3",
+    "url": "/customers/enroll?id=cmxyq61qy0004itjwgxrvft4r",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-create",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&create=1",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-content",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=library",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-calendar",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=calendar",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-approvals",
+    "url": "/marketing?tab=approvals",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-forms",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=forms",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-assets",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=assets",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "post-studio",
+    "url": "/marketing/post/cmxyq628k000titjwflrks2vn?customer=cmxyovzc00000itvnqjet999g",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "creative-editor",
+    "url": "/marketing/design/cmxyowdx80003itvds91o8isw?customer=cmxyovzc00000itvnqjet999g",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "lead-finder",
+    "url": "/lead-finder?customer=cmxyq61qu0000itjw1t7e44wm",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "lead-finder-queue",
+    "url": "/lead-finder?customer=cmxyq61qu0000itjw1t7e44wm&tab=queue",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "campaigns",
+    "url": "/campaigns",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "campaign-builder-template",
+    "url": "/campaigns/cmxyq62dj0043itjwfvehdbkr?customer=cmxyq61qu0000itjw1t7e44wm&step=3",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "campaign-builder-approve",
+    "url": "/campaigns/cmxyq62dj0043itjwfvehdbkr?customer=cmxyq61qu0000itjw1t7e44wm&step=5",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "inbox",
+    "url": "/inbox?customer=cmxyovzc00000itvnqjet999g&thread=cmxyq62dp0046itjwcauwxf43",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "crm-pipeline",
+    "url": "/crm?customer=cmxyovzc00000itvnqjet999g&view=pipeline",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "crm-leads",
+    "url": "/crm?customer=cmxyovzc00000itvnqjet999g&view=leads",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "crm-lead-drawer",
+    "url": "/crm?customer=cmxyovzc00000itvnqjet999g&view=leads&lead=cmxyq62ct002yitjwe0cjk36i",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "reports",
+    "url": "/reports?customer=cmxyovzc00000itvnqjet999g",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "settings-integrations",
+    "url": "/settings?tab=integrations",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "settings-team",
+    "url": "/settings?tab=team",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-dashboard",
+    "url": "/dashboard",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-customers",
+    "url": "/customers",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-customer-brand",
+    "url": "/customers/cmxyovzc00000itvnqjet999g?tab=brand",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "agency-enrollment-step3",
+    "url": "/customers/enroll?id=cmxyq61qy0004itjwgxrvft4r",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-create",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&create=1",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-content",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=library",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-calendar",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=calendar",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-approvals",
+    "url": "/marketing?tab=approvals",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-forms",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=forms",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "marketing-assets",
+    "url": "/marketing?customer=cmxyovzc00000itvnqjet999g&tab=assets",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "post-studio",
+    "url": "/marketing/post/cmxyq628k000titjwflrks2vn?customer=cmxyovzc00000itvnqjet999g",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "creative-editor",
+    "url": "/marketing/design/cmxyowdx80003itvds91o8isw?customer=cmxyovzc00000itvnqjet999g",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "lead-finder",
+    "url": "/lead-finder?customer=cmxyq61qu0000itjw1t7e44wm",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "lead-finder-queue",
+    "url": "/lead-finder?customer=cmxyq61qu0000itjw1t7e44wm&tab=queue",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "campaigns",
+    "url": "/campaigns",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "campaign-builder-template",
+    "url": "/campaigns/cmxyq62dj0043itjwfvehdbkr?customer=cmxyq61qu0000itjw1t7e44wm&step=3",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "campaign-builder-approve",
+    "url": "/campaigns/cmxyq62dj0043itjwfvehdbkr?customer=cmxyq61qu0000itjw1t7e44wm&step=5",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "inbox",
+    "url": "/inbox?customer=cmxyovzc00000itvnqjet999g&thread=cmxyq62dp0046itjwcauwxf43",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "crm-pipeline",
+    "url": "/crm?customer=cmxyovzc00000itvnqjet999g&view=pipeline",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "crm-leads",
+    "url": "/crm?customer=cmxyovzc00000itvnqjet999g&view=leads",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "crm-lead-drawer",
+    "url": "/crm?customer=cmxyovzc00000itvnqjet999g&view=leads&lead=cmxyq62ct002yitjwe0cjk36i",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "reports",
+    "url": "/reports?customer=cmxyovzc00000itvnqjet999g",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "settings-integrations",
+    "url": "/settings?tab=integrations",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "settings-team",
+    "url": "/settings?tab=team",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-overview",
+    "url": "/portal",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-content",
+    "url": "/portal/content",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-leads",
+    "url": "/portal/leads?tab=all",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-inbox",
+    "url": "/portal/inbox",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-pipeline",
+    "url": "/portal/pipeline",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-reports",
+    "url": "/portal/reports",
+    "width": 1440,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-overview",
+    "url": "/portal",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-content",
+    "url": "/portal/content",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-leads",
+    "url": "/portal/leads?tab=all",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-inbox",
+    "url": "/portal/inbox",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-pipeline",
+    "url": "/portal/pipeline",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  },
+  {
+    "page": "portal-reports",
+    "url": "/portal/reports",
+    "width": 390,
+    "mode": "dark",
+    "overflowPx": 0,
+    "idleApiCalls": 0,
+    "consoleErrors": []
+  }
+]
