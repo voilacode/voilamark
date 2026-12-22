@@ -4,6 +4,7 @@
 import type { Job } from '@prisma/client';
 import { notifyEmail } from './notify.job.js';
 import { brandAnalyze } from './brand.job.js';
+import { publishContent, refreshMetrics } from './publish.job.js';
 import { contentConcepts, creativeImages, videoScript, videoRender } from './creative.job.js';
 
 export type Handler = (job: Job) => Promise<void>;
@@ -15,4 +16,6 @@ export const handlers: Record<string, Handler> = {
   'creative.images': creativeImages,
   'video.script': videoScript,
   'video.render': videoRender,
+  'content.publish': publishContent,
+  'content.metrics': refreshMetrics,
 };

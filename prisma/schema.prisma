@@ -297,6 +297,8 @@ model ContentItem {
   externalId    String?
   externalUrl   String?
   lastError     String?
+  metrics       Json? // engagement figures returned by LinkedIn, when the account's permissions allow reading them
+  metricsAt     DateTime?     @db.Timestamptz(3)
   approvedAt    DateTime?     @db.Timestamptz(3)
   approvedById  String?
   approvedHash  String? // hash of the approved caption+media; any later edit invalidates approval

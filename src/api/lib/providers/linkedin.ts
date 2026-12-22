@@ -187,3 +187,12 @@ export async function createPost(token: string, p: { author: string; commentary:
   if (res.status >= 500 || res.status === 504) err.uncertain = true; // server may have created it
   throw err;
 }
+
+/** Likes and comments for a post (needs r_organization_social for organization posts). Null when not readable. */
+export async function postMetrics(token: string, postUrn: string): Promise<{ likes: number; comments: number } | null> {
+  if (mock()) return { likes: 0, comments: 0 };
+  const res = await call(token, `/rest/socialActions/${encodeURIComponent(postUrn)}`);
+  if (!res.ok) return null;
+  const j: any = await res.json();
+  return { likes: j.likesSummary?.totalLikes ?? 0, comments: j.commentsSummary?.aggregatedTotalComments ?? j.commentsSummary?.totalFirstLevelComments ?? 0 };
+}

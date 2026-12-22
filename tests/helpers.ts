@@ -62,3 +62,21 @@ export async function signIn(email: string, password = PASSWORD) {
   const wrap = (m: 'get' | 'post' | 'put' | 'patch' | 'delete') => (url: string) => (a as any)[m](url).set('x-vm-request', '1');
   return { agent: a, get: wrap('get'), post: wrap('post'), put: wrap('put'), patch: wrap('patch'), del: wrap('delete') };
 }
+
+export async function connectLinkedIn(customerId: string, opts: { expiresAt?: Date } = {}) {
+  const { encryptSecret } = await import('../src/api/lib/core.js');
+  const d = await db();
+  return d.connection.upsert({
+    where: { customerId_kind: { customerId, kind: 'LINKEDIN' } },
+    create: { customerId, kind: 'LINKEDIN', status: 'CONNECTED', account: 'Mock Member', scopes: ['openid', 'w_member_social'], expiresAt: opts.expiresAt ?? new Date(Date.now() + 50 * 86400_000), secretEnc: encryptSecret({ accessToken: 'tok' }, `${customerId}:LINKEDIN`), meta: { authors: [{ urn: 'urn:li:person:mock123', name: 'Mock Member', type: 'PERSON' }], defaultAuthor: 'urn:li:person:mock123' } },
+    update: { status: 'CONNECTED', expiresAt: opts.expiresAt ?? new Date(Date.now() + 50 * 86400_000), secretEnc: encryptSecret({ accessToken: 'tok' }, `${customerId}:LINKEDIN`) },
+  });
+}
+
+/** Creates an approved post directly (bypasses AI) for publishing tests. */
+export async function approvedPost(customerId: string, title = 'Approved post', extra: any = {}) {
+  const { approvalHash } = await import('../src/api/features/content/content.route.js');
+  const d = await db();
+  const base = { caption: `${title} caption`, hashtags: ['health'], mediaAssetIds: [] as string[], headline: null, ctaUrl: null };
+  return d.contentItem.create({ data: { customerId, type: 'LINKEDIN_POST', title, ...base, ...extra, status: 'APPROVED', approvedAt: new Date(), approvedHash: approvalHash({ ...base, ...extra }) } });
+}
