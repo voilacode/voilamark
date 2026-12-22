@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { Stage, Layer as KLayer, Rect, Text, Image as KImage, Transformer, Label, Tag, Group } from 'react-konva';
 import type Konva from 'konva';
-import { ArrowLeft, Type, Square, ImagePlus, Undo2, Redo2, Eye, EyeOff, Lock, Unlock, Trash2, ChevronUp, ChevronDown, Download, Check, AlignLeft, AlignCenter, AlignRight, Copy, BadgeCheck } from 'lucide-react';
+import { ArrowLeft, Type, Square, ImagePlus, Image as ImageIcon, Upload, Undo2, Redo2, Eye, EyeOff, Lock, Unlock, Trash2, ChevronUp, ChevronDown, Download, Check, AlignLeft, AlignCenter, AlignRight, Copy, BadgeCheck } from 'lucide-react';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/dm-sans';
 import '@fontsource-variable/playfair-display';
@@ -58,7 +58,7 @@ function Editor() {
   const [past, setPast] = useState<Doc[]>([]);
   const [future, setFuture] = useState<Doc[]>([]);
   const [saving, setSaving] = useState<'save' | 'export' | null>(null);
-  const [picker, setPicker] = useState(false);
+  const [picker, setPicker] = useState<false | 'inside' | 'background' | 'replace'>(false);
   const [fontsReady, setFontsReady] = useState(false);
   const [box, setBox] = useState({ w: 800, h: 600 });
   const wrap = useRef<HTMLDivElement>(null);
@@ -165,10 +165,11 @@ function Editor() {
 
       <div className="flex min-h-0 flex-1">
         <aside className="hidden w-[232px] shrink-0 flex-col border-r border-border bg-card md:flex">
-          <div className="grid grid-cols-3 gap-1 border-b border-border p-2">
+          <div className="grid grid-cols-4 gap-1 border-b border-border p-2">
             <ToolBtn icon={<Type className="size-4" />} label="Text" onClick={() => add({ type: 'text', name: 'Text', text: 'New text', x: doc.width * 0.1, y: doc.height * 0.1, width: doc.width * 0.6, fontSize: Math.round(doc.width * 0.045), fontFamily: brand?.headingFont ?? 'Plus Jakarta Sans', fontStyle: '600', fill: '#172033', lineHeight: 1.2, align: 'left' })} />
             <ToolBtn icon={<Square className="size-4" />} label="Shape" onClick={() => add({ type: 'rect', name: 'Shape', x: doc.width * 0.1, y: doc.height * 0.1, width: doc.width * 0.3, height: doc.height * 0.12, fill: swatches[0] ?? '#5145CD', cornerRadius: 0, opacity: 1 })} />
-            <ToolBtn icon={<ImagePlus className="size-4" />} label="Image" onClick={() => setPicker(true)} />
+            <ToolBtn icon={<ImagePlus className="size-4" />} label="Image" onClick={() => setPicker('inside')} />
+            <ToolBtn icon={<ImageIcon className="size-4" />} label="Backdrop" onClick={() => setPicker('background')} />
           </div>
           {brand?.logoAssetId && !doc.layers.some((l) => l.type === 'logo') && (
             <button onClick={() => { const r = images[brand.logoAssetId]; const w = doc.width * 0.18; add({ type: 'logo', name: 'Logo', assetId: brand.logoAssetId, x: doc.width * 0.06, y: doc.height * 0.06, width: w, height: r ? w * (r.height / r.width) : w / 3 }); }}
@@ -214,16 +215,38 @@ function Editor() {
           {!layer && (
             <div className="flex flex-col gap-4">
               <p className="t-section">Canvas</p>
-              <Field label="Background"><Swatches value={doc.background} options={swatches} onChange={(background) => commit({ ...doc, background })} /></Field>
+              <Field label="Background colour"><Swatches value={doc.background} options={swatches} onChange={(background) => commit({ ...doc, background })} /></Field>
+              <Field label="Background photo" hint="Fills the whole canvas, behind every other layer. Upload from your computer or pick an existing photo."><Button size="sm" icon={<Upload className="size-4" />} onClick={() => setPicker('background')}>{doc.layers.some((l) => l.name === 'Background photo') ? 'Change background photo' : 'Add background photo'}</Button></Field>
+              <Field label="Photo inside the design"><Button size="sm" icon={<ImagePlus className="size-4" />} onClick={() => setPicker('inside')}>Add a photo</Button></Field>
               <p className="text-[12.5px] text-muted-foreground">Select a layer to edit it. The logo layer always uses the original file uploaded for this customer.</p>
             </div>
           )}
-          {layer && <Props key={layer.id} l={layer} swatches={swatches} onChange={(p) => update(layer.id, p)} onDuplicate={() => add({ ...layer, x: layer.x + 20, y: layer.y + 20, name: `${layer.name} copy` })} onDelete={() => { commit({ ...doc, layers: doc.layers.filter((x) => x.id !== layer.id) }); setSel(null); }} onReplace={() => setPicker(true)} />}
+          {layer && <Props key={layer.id} l={layer} swatches={swatches} onChange={(p) => update(layer.id, p)} onDuplicate={() => add({ ...layer, x: layer.x + 20, y: layer.y + 20, name: `${layer.name} copy` })} onDelete={() => { commit({ ...doc, layers: doc.layers.filter((x) => x.id !== layer.id) }); setSel(null); }} onReplace={() => setPicker('replace')} />}
         </aside>
       </div>
-      {picker && <AssetPicker customerId={data.design.customerId} onClose={() => setPicker(false)} onPick={(a) => {
+      {picker && <AssetPicker customerId={data.design.customerId} title={picker === 'background' ? 'Background photo' : 'Photo'} onClose={() => setPicker(false)} onPick={(a) => {
+        const mode = picker;
         setPicker(false);
-        if (layer && layer.type === 'image') { update(layer.id, { assetId: a.id }); return; }
+        if (mode === 'replace' && layer && layer.type === 'image') { update(layer.id, { assetId: a.id }); return; }
+        if (mode === 'background') {
+          const full = (l: L) => { // covers at least 90% of the canvas (templates' colour blocks, even if nudged)
+            const w = Math.max(0, Math.min(l.x + l.width, doc.width) - Math.max(l.x, 0));
+            const h = Math.max(0, Math.min(l.y + (l.height ?? 0), doc.height) - Math.max(l.y, 0));
+            return w * h >= 0.9 * doc.width * doc.height;
+          };
+          const bg = doc.layers.find((l) => l.name === 'Background photo' || (l.type === 'image' && full(l)));
+          if (bg) {
+            // Move it above any full-canvas colour block so the photo is actually visible.
+            let at = 0; const rest = doc.layers.filter((l) => l.id !== bg.id);
+            rest.forEach((l, i) => { if (l.type === 'rect' && full(l)) at = i + 1; });
+            commit({ ...doc, layers: [...rest.slice(0, at), { ...bg, assetId: a.id, fit: 'cover' }, ...rest.slice(at)] }); setSel(bg.id); return;
+          }
+          // Above a full-canvas colour block (if any), below everything else.
+          let at = 0;
+          doc.layers.forEach((l, i) => { if (l.type === 'rect' && full(l)) at = i + 1; });
+          const nl = { id: Math.random().toString(36).slice(2, 10), type: 'image', name: 'Background photo', assetId: a.id, x: 0, y: 0, width: doc.width, height: doc.height, fit: 'cover' } as L;
+          commit({ ...doc, layers: [...doc.layers.slice(0, at), nl, ...doc.layers.slice(at)] }); setSel(nl.id); return;
+        }
         const ratio = a.width && a.height ? a.height / a.width : 1;
         const w = doc.width * 0.5;
         add({ type: 'image', name: 'Photo', assetId: a.id, x: doc.width * 0.25, y: doc.height * 0.2, width: w, height: w * ratio, fit: 'cover' });
@@ -286,7 +309,7 @@ function Swatches({ value, options, onChange }: { value: string; options: string
 
 function Props({ l, swatches, onChange, onDuplicate, onDelete, onReplace }: { l: L; swatches: string[]; onChange: (p: Partial<L>) => void; onDuplicate: () => void; onDelete: () => void; onReplace: () => void }) {
   const num = (k: string, label: string, min = 0, max = 4000, stepv = 1) => (
-    <Field label={label}><Input type="number" min={min} max={max} step={stepv} value={Math.round((l[k] ?? 0) * 100) / 100} onChange={(e) => onChange({ [k]: Number(e.target.value) })} className="h-8 tabular" /></Field>
+    <Field label={label}><Input type="number" min={min} max={max} step={stepv} value={Math.round((l[k] ?? (k === 'opacity' ? 1 : 0)) * 100) / 100} onChange={(e) => onChange({ [k]: Number(e.target.value) })} className="h-8 tabular" /></Field>
   );
   return (
     <div className="flex flex-col gap-4">
@@ -326,13 +349,29 @@ function Props({ l, swatches, onChange, onDuplicate, onDelete, onReplace }: { l:
   );
 }
 
-function AssetPicker({ customerId, onClose, onPick }: { customerId: string; onClose: () => void; onPick: (a: any) => void }) {
+function AssetPicker({ customerId, title, onClose, onPick }: { customerId: string; title: string; onClose: () => void; onPick: (a: any) => void }) {
   const { data } = useApi<any>(`/assets?customerId=${customerId}&kind=GENERATED_IMAGE,IMAGE,REFERENCE`);
+  const file = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const upload = async (f: File) => {
+    setBusy(true); setErr(null);
+    try {
+      const fd = new FormData(); fd.append('customerId', customerId); fd.append('kind', 'IMAGE'); fd.append('file', f);
+      const r = await api.post('/assets', fd);
+      onPick(r.asset);
+    } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  };
   return (
-    <Modal open onClose={onClose} width={720} title="Choose a photo" description="AI images and uploaded photos for this customer.">
+    <Modal open onClose={onClose} width={720} title={`Choose a ${title.toLowerCase()}`} description="Upload from your computer (JPG, PNG or WebP, up to 15 MB), or use an AI image or an earlier upload.">
+      <div className="mb-3 flex items-center gap-3">
+        <Button variant="primary" loading={busy} icon={<Upload className="size-4" />} onClick={() => file.current?.click()}>Upload from computer</Button>
+        <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+        {err && <span className="text-[13px] text-error">{err}</span>}
+      </div>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
         {data?.assets?.map((a: any) => <button key={a.id} onClick={() => onPick(a)} className="overflow-hidden rounded-md border border-border hover:ring-2 hover:ring-primary"><img src={a.url} alt={a.name} className="aspect-square w-full object-cover" loading="lazy" /></button>)}
-        {data && !data.assets.length && <p className="col-span-full text-[13px] text-muted-foreground">No photos yet. Generate images in the post or upload in Brand assets.</p>}
+        {data && !data.assets.length && <p className="col-span-full text-[13px] text-muted-foreground">No photos yet. Upload one from your computer, or generate images in the post.</p>}
       </div>
     </Modal>
   );

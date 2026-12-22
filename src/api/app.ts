@@ -45,7 +45,7 @@ export async function createApp() {
   app.get('/health', (_req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 
   if (!env.isTest) {
-    app.use('/api', security.requests(600, 15 * 60_000, { keyGenerator: (req: any) => `api:${req.ip}` }));
+    app.use('/api', security.requests(env.apiRateLimit, 15 * 60_000, { keyGenerator: (req: any) => `api:${req.ip}` }));
   }
   app.use('/api', csrfGuard(CSRF_EXEMPT));
   app.use('/api', await createApiRouter());

@@ -51,10 +51,10 @@ function Dashboard() {
 
       {error && <ErrorNote onRetry={reload}>{error}</ErrorNote>}
 
-      <section aria-label="Key numbers" className="surface grid grid-cols-2 overflow-hidden sm:grid-cols-4 xl:grid-cols-7">
+      <section aria-label="Key numbers" className="grid grid-cols-12 gap-px overflow-hidden rounded-lg border border-border bg-border xl:grid-cols-7">
         {metrics.map((x, i) => (
           <Link key={x.key} to={x.to + (keep ? (x.to.includes('?') ? '&' : '?') + keep : '')}
-            className={cx('group flex flex-col gap-1 border-border px-4 py-3.5 transition-colors hover:bg-muted/60', i > 0 && 'border-l', 'max-sm:[&:nth-child(odd)]:border-l-0 max-sm:border-t max-sm:first:border-t-0 max-sm:[&:nth-child(2)]:border-t-0', 'sm:max-xl:[&:nth-child(4n+1)]:border-l-0 sm:max-xl:[&:nth-child(n+5)]:border-t')}>
+            className={cx('group flex flex-col gap-1 bg-card px-4 py-3.5 transition-colors hover:bg-muted/60 xl:col-span-1', i === 6 ? 'col-span-12' : 'col-span-6', i < 4 ? 'sm:col-span-3' : 'sm:col-span-4')}>
             <span className="text-[12px] font-medium text-muted-foreground">{x.label}</span>
             {loading && !data ? <Skeleton className="h-7 w-10" /> : <span className="text-[24px] font-bold leading-7 tracking-[-0.02em] tabular">{x.value ?? 0}</span>}
           </Link>

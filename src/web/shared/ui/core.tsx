@@ -34,7 +34,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       type={type}
       disabled={disabled || loading}
-      className={cx('inline-flex shrink-0 items-center justify-center whitespace-nowrap font-semibold transition-colors duration-100 disabled:opacity-55', VARIANT[variant], SIZE[size], className)}
+      className={cx(/(^|\s)hidden(\s|$)/.test(className ?? '') ? '' : 'inline-flex', 'shrink-0 items-center justify-center whitespace-nowrap font-semibold transition-colors duration-100 disabled:opacity-55', VARIANT[variant], SIZE[size], className)}
       {...rest}
     >
       {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : icon}

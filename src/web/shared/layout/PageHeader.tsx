@@ -13,7 +13,7 @@ export function PageHeader({ title, description, actions, children, className }:
           <h1 className="t-title">{title}</h1>
           {description && <p className="mt-0.5 text-[13.5px] text-muted-foreground">{description}</p>}
         </div>
-        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+        {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
       </div>
       {children}
     </div>

@@ -1,0 +1,54 @@
+# Environment variables
+
+`.env.example` lists the variable names only. Never commit `.env`.
+
+The backend reads configuration only through `src/api/lib/env.ts`, using AppKit's `configClass`.
+
+## Core (required)
+
+| Variable | Description |
+|---|---|
+| `NODE_ENV` | `development`, `production` or `test`. Production turns on secure cookies, CSP, `trust proxy`, and serving the built web app. |
+| `DATABASE_URL` | PostgreSQL connection string. |
+| `VOILA_AUTH_SECRET` | Signs session tokens. At least 32 random characters. |
+| `VOILA_SECURITY_ENCRYPTION_KEY` | 64 hex characters (AES-256-GCM). Encrypts OAuth tokens and mailbox passwords. **Changing it makes stored credentials unreadable.** |
+| `VOILA_SECURITY_CSRF_SECRET` | 32+ characters. Reserved for AppKit's CSRF helpers. |
+| `VM_HASH_SECRET` | 32+ characters. Keyed hashes for IPs, unsubscribe tokens and form tokens. |
+| `APP_BASE_URL` | Public URL of the web app. Used in form links and emails. |
+| `PUBLIC_API_URL` | Public URL of the API. Used for one-click unsubscribe. |
+| `VM_API_PORT` | API port (default 3020). |
+| `VM_WEB_PORT` | Vite dev-server port (default 5173). |
+
+## Behaviour
+
+| Variable | Description |
+|---|---|
+| `VM_PROVIDER_MODE` | `live` (default) or `mock`. `mock` simulates providers and labels their output "Test mode". It is ignored in production and always on in tests. |
+| `VM_API_RATE_LIMIT` | Requests per IP per 15 minutes on `/api` (default 600). Raise it locally, where every request comes from 127.0.0.1. |
+
+## Providers
+
+| Variable | Description |
+|---|---|
+| `OPENAI_API_KEY` | Server-side only. Also needs Super Admin approval and a budget in the app. |
+| `SERPER_API_KEY` | Lead Finder search. Needs approval and a budget. |
+| `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | From the LinkedIn developer app. |
+| `LINKEDIN_REDIRECT_URI` | Must match the app exactly, e.g. `https://app.example.com/api/connections/linkedin/callback`. |
+| `LINKEDIN_API_VERSION` | Optional `YYYYMM` value. Default: two months before today. |
+| `LINKEDIN_ORG_SCOPES` | `true` requests company-page scopes. Needs the Community Management API product. |
+| `SYSTEM_SMTP_URL`, `SYSTEM_MAIL_FROM` | Optional. Sends email copies of notifications and password resets. Without them, notifications are in-app only. |
+| `PEXELS_API_KEY`, `RUNWAY_API_KEY` | Optional adapters. Off until approved. |
+| `FFMPEG_PATH` | Defaults to `ffmpeg`. |
+
+## Storage
+
+Configured by AppKit storage:
+
+| Variable | Description |
+|---|---|
+| `VOILA_STORAGE_DIR` | Local disk directory (development or a single server with a persistent volume). |
+| `VOILA_STORAGE_STRATEGY` | Optional: `local`, `s3` or `r2`. |
+| `AWS_S3_BUCKET`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_ENDPOINT` | S3-compatible storage (e.g. Wasabi). |
+| `CLOUDFLARE_R2_BUCKET`, `CLOUDFLARE_R2_ACCOUNT_ID`, `CLOUDFLARE_R2_ACCESS_KEY_ID`, `CLOUDFLARE_R2_SECRET_ACCESS_KEY` | Cloudflare R2. |
+
+Files are never served publicly. They are streamed through `/api/assets/:id/file` after a tenant check.

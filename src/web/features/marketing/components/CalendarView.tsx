@@ -40,12 +40,12 @@ export default function CalendarView({ customerId }: { customerId: string | null
   const label = view === 'month' ? anchor.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) : `${range.from.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} – ${new Date(range.to.getTime() - DAY).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`;
 
   return (
-    <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="grid min-w-0 grid-cols-1 gap-5 2xl:grid-cols-[minmax(0,1fr)_300px]">
       <div className="surface min-w-0 overflow-hidden">
         <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2.5">
           <IconButton label="Previous" onClick={() => step(-1)}><ChevronLeft className="size-4" /></IconButton>
           <IconButton label="Next" onClick={() => step(1)}><ChevronRight className="size-4" /></IconButton>
-          <p className="t-section min-w-[150px]">{label}</p>
+          <p className="t-section">{label}</p>
           <Button size="xs" variant="ghost" onClick={() => setAnchor(new Date())}>Today</Button>
           <div className="ml-auto"><Segmented value={view} onChange={setView} items={[{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]} /></div>
         </div>

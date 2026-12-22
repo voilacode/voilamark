@@ -29,5 +29,6 @@ export function useApi<T = any>(path: string | null, opts: { pollMs?: number } =
     return () => clearInterval(t);
   }, [opts.pollMs, path, load]);
 
-  return { data, error, loading, reload: () => load(true), setData };
+  const reload = useCallback(() => load(true), [load]);
+  return { data, error, loading, reload, setData };
 }

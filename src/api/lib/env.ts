@@ -35,6 +35,8 @@ export const env = {
   get systemMailFrom() { return str('system.mail.from'); },
   get pexelsKey() { return str('pexels.api.key'); },
   get runwayKey() { return str('runway.api.key'); },
+  /** Requests per IP per 15 minutes on /api (raise in local development, where every request comes from 127.0.0.1). */
+  get apiRateLimit() { return Number(str('vm.api.rate.limit', '600')) || 600; },
   get ffmpegPath() { return str('ffmpeg.path', 'ffmpeg'); },
 };
 

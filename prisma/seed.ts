@@ -36,4 +36,4 @@ async function main() {
   if (process.argv.includes('--demo')) await seedDemo(prisma);
 }
 
-main().finally(() => prisma.$disconnect());
+main().then(() => prisma.$disconnect()).then(() => process.exit(0)).catch(async (e) => { console.error(e); await prisma.$disconnect(); process.exit(1); });

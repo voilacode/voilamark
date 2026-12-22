@@ -51,11 +51,11 @@ function Enroll() {
 
   return (
     <div className="grid gap-8 lg:grid-cols-[232px_minmax(0,1fr)]">
-      <aside className="lg:sticky lg:top-6 lg:self-start">
+      <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
         <button onClick={() => navigate('/customers')} className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-3.5" /> Customers</button>
         <h1 className="t-title">{data?.customer?.name ?? 'Enroll a customer'}</h1>
         <p className="mt-1 text-[13px] text-muted-foreground">Five short steps. Everything can be changed later.</p>
-        <ol className="mt-6 flex gap-1 overflow-x-auto lg:flex-col lg:gap-0">
+        <ol className="mt-6 flex gap-1 overflow-x-auto scrollbar-thin lg:flex-col lg:gap-0">
           {STEPS.map((s) => {
             const reachable = s.n === 1 || !!id;
             const done = (data?.customer?.onboardingStep ?? 1) > s.n || data?.customer?.status === 'ACTIVE';

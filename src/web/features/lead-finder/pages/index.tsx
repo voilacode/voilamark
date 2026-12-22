@@ -2,7 +2,7 @@
  * Lead Finder: describe the audience, run a permitted search, review verified prospects in a
  * compact table. Every prospect links back to its public sources.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Radar, Search, ExternalLink, CheckCircle2, XCircle, CircleDashed, Clock, RefreshCw, ShieldCheck, Plus, CalendarClock, Globe } from 'lucide-react';
 import { AgencyPage, ChooseCustomer } from '../../../shared/layout/AppShell';
@@ -131,7 +131,14 @@ function Results({ searchId, onOpen, onChanged }: { searchId: string; onOpen: (i
   const s = data?.search;
   const running = s && ['QUEUED', 'RUNNING'].includes(s.status);
   const verifying = data?.results?.some((r: any) => !r.prospectId);
-  useEffect(() => { if (!running && !verifying) { onChanged(); return; } const t = setInterval(reload, 2500); return () => clearInterval(t); }, [running, verifying, reload]); // eslint-disable-line
+  const busy = !!(running || verifying);
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    if (!busy) { if (wasBusy.current) onChanged(); wasBusy.current = false; return; }
+    wasBusy.current = true;
+    const t = setInterval(reload, 2500);
+    return () => clearInterval(t);
+  }, [busy, reload]); // eslint-disable-line react-hooks/exhaustive-deps
   const [showRejected, setShowRejected] = useState(false);
   const rows = useMemo(() => {
     const seen = new Set<string>();
