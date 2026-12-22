@@ -16,7 +16,7 @@ export const env = {
   get nodeEnv() { return str('node.env', 'development'); },
   get isProd() { return str('node.env') === 'production'; },
   get isTest() { return str('node.env') === 'test'; },
-  get port() { return Number(str('port', '3000')); },
+  get port() { return Number(str('vm.api.port', '3020')); },
   get appBaseUrl() { return str('app.base.url', 'http://localhost:5173').replace(/\/$/, ''); },
   get publicApiUrl() { return str('public.api.url', 'http://localhost:3000').replace(/\/$/, ''); },
   get hashSecret() { return str('vm.hash.secret'); },

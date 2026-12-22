@@ -1,134 +1,50 @@
 /**
- * Page Router
- * Auto-discovers routes using Vite glob imports and file-based conventions
+ * FBCA page router: every features/{feature}/pages/**.tsx file is a route.
+ *   features/main/pages/index.tsx      → /
+ *   features/main/pages/login.tsx      → /login
+ *   features/{feature}/pages/index.tsx → /{feature}
+ *   features/{feature}/pages/[id].tsx  → /{feature}/:id
+ * Pages are lazy-loaded so heavy modules (the Konva editor) load only where used.
  */
-
-import React, { useEffect } from 'react';
+import { lazy, Suspense, useEffect, useMemo, type ComponentType } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
+import { NotFound } from '../shared/layout/NotFound';
+import { PageSkeleton } from '../shared/ui/skeleton';
 
-// Auto-discover all page files using Vite glob import (including nested) - eager loading
-const pageFiles = import.meta.glob('../features/*/pages/**/*.{tsx,jsx}', { eager: true });
+const pageFiles = import.meta.glob<{ default: ComponentType }>('../features/*/pages/**/*.tsx');
 
-function generateRoutes() {
-  const routes: Array<{ path: string; component: React.ComponentType<any> }> = [];
+const toSegment = (s: string) => (s.startsWith('[...') ? '*' : s.startsWith('[') ? ':' + s.slice(1, -1) : s.toLowerCase());
 
-  // Process each discovered page file
-  Object.entries(pageFiles).forEach(([filePath, module]) => {
-    // Extract feature and nested path from file path
-    // Examples:
-    // ../features/main/pages/index.tsx -> feature: main, nested: ['index']
-    // ../features/gallery/pages/new/cat.tsx -> feature: gallery, nested: ['new', 'cat']
-    // ../features/gallery/pages/[animal].tsx -> feature: gallery, nested: ['[animal]']
-    // ../features/blog/pages/[...slug].tsx -> feature: blog, nested: ['[...slug]']
-    const match = filePath.match(/\.\.\/features\/([^/]+)\/pages\/(.+)\.tsx?$/);
-
-    if (!match) return;
-
-    const [, feature, nestedPath] = match;
-    const pathSegments = nestedPath.split('/');
-
-    // Convention-based routing logic
-    let routePath: string;
-
-    if (feature === 'main') {
-      // Main feature gets priority routes
-      if (pathSegments.length === 1 && pathSegments[0] === 'index') {
-        routePath = '/';
-      } else {
-        // Convert nested path: about/details -> /about/details
-        routePath = '/' + pathSegments
-          .map(segment => segment === 'index' ? '' : segment.toLowerCase())
-          .filter(Boolean)
-          .map(segment => {
-            // Handle catch-all routes: [...slug] -> *
-            if (segment.startsWith('[...') && segment.endsWith(']')) {
-              return '*';
-            }
-            // Handle dynamic params: [animal] -> :animal
-            if (segment.startsWith('[') && segment.endsWith(']')) {
-              return ':' + segment.slice(1, -1);
-            }
-            return segment;
-          })
-          .join('/');
-      }
-    } else {
-      // Other features: /feature/nested/path
-      const nestedRoute = pathSegments
-        .map(segment => segment === 'index' ? '' : segment.toLowerCase())
-        .filter(Boolean)
-        .map(segment => {
-          // Handle catch-all routes: [...slug] -> *
-          if (segment.startsWith('[...') && segment.endsWith(']')) {
-            return '*';
-          }
-          // Handle dynamic params: [animal] -> :animal
-          if (segment.startsWith('[') && segment.endsWith(']')) {
-            return ':' + segment.slice(1, -1);
-          }
-          return segment;
-        })
-        .join('/');
-
-      if (pathSegments.length === 1 && pathSegments[0] === 'index') {
-        routePath = `/${feature}`;
-      } else {
-        routePath = `/${feature}${nestedRoute ? '/' + nestedRoute : ''}`;
-      }
-    }
-
-    routes.push({
-      path: routePath,
-      component: (module as any).default
-    });
+function buildRoutes() {
+  const routes = Object.entries(pageFiles).flatMap(([file, loader]) => {
+    const m = file.match(/\.\.\/features\/([^/]+)\/pages\/(.+)\.tsx$/);
+    if (!m) return [];
+    const [, feature, nested] = m;
+    if (nested.split('/').some((s) => s.startsWith('_'))) return []; // _private files are not routes
+    const segs = nested.split('/').filter((s) => s !== 'index').map(toSegment);
+    const path = feature === 'main' ? '/' + segs.join('/') : '/' + [feature, ...segs].join('/');
+    return [{ path, Component: lazy(loader) }];
   });
-
-  // Sort routes so more specific ones come first
-  routes.sort((a, b) => {
-    // Root route should be last for proper matching
-    if (a.path === '/') return 1;
-    if (b.path === '/') return -1;
-    return b.path.length - a.path.length;
-  });
-
-  console.log('🚀 Auto-discovered routes:');
-  routes.forEach(route => console.log(`  ${route.path}`));
-
-  return routes;
+  return routes.sort((a, b) => (a.path === '/' ? 1 : b.path === '/' ? -1 : b.path.length - a.path.length));
 }
 
-// Component to handle scroll to top on route change
-const ScrollToTop: React.FC = () => {
+function ScrollToTop() {
   const { pathname } = useLocation();
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
-
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   return null;
-};
+}
 
-export const PageRouter: React.FC = () => {
-  const routes = generateRoutes();
-
+export function PageRouter() {
+  const routes = useMemo(buildRoutes, []);
   return (
     <>
       <ScrollToTop />
-      <Routes>
-        {routes.map(({ path, component: Component }) => (
-          <Route key={path} path={path} element={<Component />} />
-        ))}
-        {/* Fallback for 404 */}
-        <Route path="*" element={
-          <div className="text-center py-12 text-muted-foreground">
-            <h1 className="text-4xl font-bold mb-4">404</h1>
-            <p>Page not found - Route not discovered</p>
-            <div className="mt-4 text-sm">
-              Available routes: {routes.map(r => r.path).join(', ')}
-            </div>
-          </div>
-        } />
-      </Routes>
+      <Suspense fallback={<PageSkeleton />}>
+        <Routes>
+          {routes.map(({ path, Component }) => <Route key={path} path={path} element={<Component />} />)}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
     </>
   );
-};
+}

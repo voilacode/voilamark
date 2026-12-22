@@ -1,8 +1,168 @@
-/**
- * Main Styles Entry Point
- * Includes UIKit styles (which includes Tailwind) and custom styles
+/*
+ * VoilaMark design tokens.
+ * UIKit's ThemeProvider puts `theme-voilamark` and `light`/`dark` on <html>; both UIKit components and
+ * our Tailwind utilities read the same --color-* variables, so one palette drives everything.
  */
-
-/* Tailwind CSS v4+ - REQUIRED */
 @import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans/wght.css";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+
+  /* Brand palette (light defaults) */
+  --color-background: #F7F8FA;
+  --color-foreground: #172033;
+  --color-card: #FFFFFF;
+  --color-card-foreground: #172033;
+  --color-popover: #FFFFFF;
+  --color-popover-foreground: #172033;
+  --color-primary: #5145CD;
+  --color-primary-hover: #4338AE;
+  --color-primary-foreground: #FFFFFF;
+  --color-secondary: #F1F3F7;
+  --color-secondary-foreground: #172033;
+  --color-muted: #F1F3F7;
+  --color-muted-foreground: #697386;
+  --color-accent: #DDE5F5;
+  --color-accent-foreground: #2B2A7A;
+  --color-soft: #EEF1FA;
+  --color-destructive: #CF4141;
+  --color-destructive-foreground: #FFFFFF;
+  --color-border: #E4E8EF;
+  --color-border-strong: #D3D9E3;
+  --color-input: #D9DEE7;
+  --color-ring: #5145CD;
+  --color-success: #16866B;
+  --color-success-soft: #E3F3EE;
+  --color-warning: #B7791F;
+  --color-warning-soft: #FAF0DF;
+  --color-error: #CF4141;
+  --color-error-soft: #FBE7E7;
+  --color-info-soft: #E8E6FB;
+
+  /* Navigation */
+  --color-nav: #141C2C;
+  --color-nav-surface: #202A3B;
+  --color-nav-foreground: #C9D1E0;
+  --color-nav-muted: #7E8AA1;
+  --color-nav-active: #FFFFFF;
+
+  --color-chart1: #5145CD;
+  --color-chart2: #16866B;
+  --color-chart3: #B7791F;
+  --color-chart4: #2F7FC1;
+  --color-chart5: #9AA6BD;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+
+  --shadow-xs: 0 1px 0 rgb(23 32 51 / 0.04);
+  --shadow-sm: 0 1px 2px rgb(23 32 51 / 0.06), 0 1px 1px rgb(23 32 51 / 0.03);
+  --shadow-md: 0 4px 12px -2px rgb(23 32 51 / 0.08), 0 2px 4px -2px rgb(23 32 51 / 0.05);
+  --shadow-lg: 0 16px 40px -8px rgb(23 32 51 / 0.18), 0 4px 10px -4px rgb(23 32 51 / 0.08);
+}
+
+/* UIKit sidebar variables map to our navigation palette */
+.theme-voilamark {
+  --color-sidebar: #141C2C;
+  --color-sidebar-foreground: #C9D1E0;
+  --color-sidebar-primary: #5145CD;
+  --color-sidebar-primary-foreground: #FFFFFF;
+  --color-sidebar-accent: #202A3B;
+  --color-sidebar-accent-foreground: #FFFFFF;
+  --color-sidebar-border: #202A3B;
+  --color-sidebar-ring: #5145CD;
+  font-family: var(--font-sans);
+}
+
+/* Dark mode: deep navy surfaces, lifted indigo for contrast (WCAG AA on text and controls). */
+.theme-voilamark.dark {
+  --color-background: #0D131F;
+  --color-foreground: #E7EBF3;
+  --color-card: #141C2C;
+  --color-card-foreground: #E7EBF3;
+  --color-popover: #18223A;
+  --color-popover-foreground: #E7EBF3;
+  --color-primary: #7E74F2;
+  --color-primary-hover: #948BF6;
+  --color-primary-foreground: #0D131F;
+  --color-secondary: #1C2638;
+  --color-secondary-foreground: #E7EBF3;
+  --color-muted: #1A2333;
+  --color-muted-foreground: #9AA5BA;
+  --color-accent: #262F52;
+  --color-accent-foreground: #D9DCFF;
+  --color-soft: #1A2236;
+  --color-border: #253044;
+  --color-border-strong: #33405A;
+  --color-input: #33405A;
+  --color-ring: #8F86F5;
+  --color-success: #3CC29C;
+  --color-success-soft: #10302A;
+  --color-warning: #E0A447;
+  --color-warning-soft: #33280F;
+  --color-error: #F07070;
+  --color-error-soft: #3A1A1D;
+  --color-info-soft: #232A4D;
+  --color-nav: #090E18;
+  --color-nav-surface: #172033;
+  --color-sidebar: #090E18;
+  --color-chart1: #8F86F5;
+  --color-chart2: #3CC29C;
+  --color-chart3: #E0A447;
+  --color-chart4: #5DA8E6;
+  --color-chart5: #6B7891;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-md: 0 6px 16px -4px rgb(0 0 0 / 0.5);
+  --shadow-lg: 0 18px 44px -10px rgb(0 0 0 / 0.65);
+  color-scheme: dark;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  ::selection { background: color-mix(in srgb, var(--color-primary) 22%, transparent); }
+  :focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  input, textarea, select, button { font: inherit; }
+  .tabular { font-variant-numeric: tabular-nums; }
+}
+
+@layer components {
+  /* Typography system */
+  .t-display { font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.02em; }
+  .t-title { font-size: 20px; line-height: 28px; font-weight: 700; letter-spacing: -0.015em; }
+  .t-section { font-size: 14.5px; line-height: 20px; font-weight: 650; letter-spacing: -0.005em; }
+  .t-body { font-size: 14px; line-height: 21px; }
+  .t-small { font-size: 13px; line-height: 19px; }
+  .t-label { font-size: 12.5px; line-height: 16px; font-weight: 550; color: var(--color-muted-foreground); }
+  .t-overline { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.04em; color: var(--color-muted-foreground); }
+
+  .surface { background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+
+  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; }
+}
+
+/* Motion: short, functional, and off for people who ask for less motion. */
+@keyframes vm-fade-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@keyframes vm-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+.vm-enter { animation: vm-fade-in 160ms ease-out both; }
+.vm-skeleton { background: var(--color-muted); border-radius: 4px; animation: vm-pulse 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+@keyframes vm-drawer-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes vm-toast-in { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
