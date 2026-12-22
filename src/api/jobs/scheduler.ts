@@ -6,6 +6,7 @@ import { db } from '../lib/core.js';
 import { enqueue } from '../lib/queue.js';
 import { publishJobKey } from '../features/content/content.route.js';
 import { log } from '../lib/core.js';
+import { queueDueEmails } from './campaign.job.js';
 
 const logger = log('scheduler');
 const extra: Array<() => Promise<void>> = [];
@@ -39,3 +40,5 @@ registerSchedule(async () => {
     await enqueue({ type: 'discovery.run', customerId: sc.customerId, payload: { searchId: s.id }, dedupeKey: `discovery:${s.id}`, maxAttempts: 3 });
   }
 });
+
+registerSchedule(queueDueEmails);

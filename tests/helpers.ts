@@ -80,3 +80,20 @@ export async function approvedPost(customerId: string, title = 'Approved post', 
   const base = { caption: `${title} caption`, hashtags: ['health'], mediaAssetIds: [] as string[], headline: null, ctaUrl: null };
   return d.contentItem.create({ data: { customerId, type: 'LINKEDIN_POST', title, ...base, ...extra, status: 'APPROVED', approvedAt: new Date(), approvedHash: approvalHash({ ...base, ...extra }) } });
 }
+
+export async function connectMailboxes(customerId: string) {
+  const { encryptSecret } = await import('../src/api/lib/core.js');
+  const d = await db();
+  for (const kind of ['SMTP', 'IMAP'] as const) {
+    await d.connection.upsert({
+      where: { customerId_kind: { customerId, kind } },
+      create: { customerId, kind, status: 'CONNECTED', account: 'sales@acme.test', secretEnc: encryptSecret({ password: 'pw', user: 'sales@acme.test' }, `${customerId}:${kind}`), meta: { host: `${kind.toLowerCase()}.acme.test`, port: 465, secure: true, user: 'sales@acme.test', fromEmail: 'sales@acme.test', fromName: 'Ravi at Acme' } },
+      update: { status: 'CONNECTED' },
+    });
+  }
+}
+
+export async function verifiedProspect(customerId: string, email: string, extra: any = {}) {
+  const d = await db();
+  return d.prospect.create({ data: { customerId, dedupeKey: email.split('@')[1] + Math.random(), companyName: extra.companyName ?? 'Lotus Clinic', domain: email.split('@')[1], personName: extra.personName ?? 'Meera Iyer', email, emailStatus: 'VALID', emailSourceUrl: `https://${email.split('@')[1]}/contact`, requirement: extra.requirement ?? 'clinic management software', status: 'VERIFIED', fitScore: 80, intentScore: 70, confidenceScore: 85, ...extra } });
+}

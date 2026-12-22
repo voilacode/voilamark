@@ -4,6 +4,7 @@
 import type { Job } from '@prisma/client';
 import { notifyEmail } from './notify.job.js';
 import { brandAnalyze } from './brand.job.js';
+import { sendCampaignEmail, personalizeRecipient } from './campaign.job.js';
 import { runDiscovery, verifyProspect } from './discovery.job.js';
 import { summarizeEnquiry } from './enquiry.job.js';
 import { publishContent, refreshMetrics } from './publish.job.js';
@@ -23,4 +24,6 @@ export const handlers: Record<string, Handler> = {
   'enquiry.summarize': summarizeEnquiry,
   'discovery.run': runDiscovery,
   'prospect.verify': verifyProspect,
+  'campaign.send': sendCampaignEmail,
+  'campaign.personalize': personalizeRecipient,
 };
