@@ -19,6 +19,7 @@ Key:
 | OpenAI: images | **Live-verified** (22 Dec 2026) | One 1024×1024 image generated live with `gpt-image-2.6-sunburst`, chosen from the account's model list. Metered as one call (2 credits, about $0.07 at the configured price). Reference images supported. |
 | Google Gemini: images (alternative provider) | Mock-tested | Choose OpenAI or Gemini in the Image studio. Key configured in `.env`; needs Super Admin approval and a budget. Model verified from the key's model list (preferred `gemini-2.5-flash-image`). Not called live. |
 | FFmpeg video rendering | **Live-verified** (local) | Real H.264 render: image motion, subtitles drawn from real Plus Jakarta Sans glyph outlines, logo end card. |
+| Your own images and video for posts | **Live-verified** (browser) + mock-tested publishing | Upload up to nine images, or one MP4/MOV video of up to 10 minutes and 200 MB. Videos are checked with ffprobe and get a poster frame. Published as a LinkedIn multi-image or video post. |
 | Konva design editor and export | **Live-verified** (browser) | Export validated by Sharp and attached to the post. |
 | LinkedIn OAuth and publishing (Posts, Images, Videos APIs) | Mock-tested; app configured | Client ID and secret are set and the sign-in link is valid. You still need to add `http://localhost:5192/api/connections/linkedin/callback` as an authorized redirect URL in the LinkedIn app, then connect. |
 | LinkedIn company pages and engagement metrics | Unavailable until approved | Needs the Community Management API product (`w_organization_social`, `r_organization_admin`, `r_organization_social`). |
@@ -52,7 +53,7 @@ Key:
 
 ## Automated test results
 
-`npm test`: **12 files, 74 tests, all passing**, run against `voilamark_next_test`:
+`npm test`: **13 files, 78 tests, all passing**, run against `voilamark_next_test`:
 
 - Providers are always mocked in tests. Real keys are blanked in `tests/setup-env.ts`.
 - Typecheck is clean for both web and API.

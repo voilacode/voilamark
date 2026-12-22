@@ -37,7 +37,7 @@ npx prisma migrate deploy          # applies the committed migrations
 npm run db:seed                    # platform accounts (see prisma/seed.ts)
 npm run db:seed -- --demo          # optional synthetic demo workspace
 npm run dev                        # API :3020, worker, web :5192
-npm test                           # 74 automated tests on voilamark_next_test
+npm test                           # 78 automated tests on voilamark_next_test
 ```
 
 ## Documentation

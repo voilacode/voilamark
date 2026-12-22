@@ -33,10 +33,11 @@ async function event(contentId: string, customerId: string, action: string, acto
 
 export async function contentJson(c: any) {
   const d = await db();
+  const assets = c.mediaAssetIds.length ? await d.asset.findMany({ where: { id: { in: c.mediaAssetIds } }, select: { id: true, mime: true, kind: true, meta: true } }) : [];
   const form = c.formId ? await d.enquiryForm.findUnique({ where: { id: c.formId }, select: { id: true, name: true, slug: true } }) : null;
   return {
     ...c,
-    media: (c.mediaAssetIds as string[]).map((id) => ({ id, url: assetUrl(id) })),
+    media: (c.mediaAssetIds as string[]).map((id) => { const x = assets.find((y) => y.id === id); return { id, url: assetUrl(id), mime: x?.mime ?? 'image/png', kind: x?.mime?.startsWith('video/') ? 'video' : (x?.meta as any)?.poster ? 'poster' : 'image' }; }),
     thumbUrl: c.mediaAssetIds[0] ? assetUrl(c.mediaAssetIds[0]) : null,
     form: form ? { ...form, url: `${env.appBaseUrl}/f/${form.slug}` } : null,
     approvalCurrent: !!c.approvedHash && c.approvedHash === approvalHash(c),
@@ -170,8 +171,12 @@ router.patch('/:id', staffOnly, route(async (req, res) => {
     } else data.ctaUrl = null;
   }
   if (body.mediaAssetIds) {
-    const n = await d.asset.count({ where: { id: { in: body.mediaAssetIds }, customerId: item.customerId, deletedAt: null } });
-    if (n !== body.mediaAssetIds.length) throw error.badRequest('Media not found in this workspace');
+    const found = await d.asset.findMany({ where: { id: { in: body.mediaAssetIds }, customerId: item.customerId, deletedAt: null }, select: { id: true, mime: true, meta: true } });
+    if (found.length !== new Set(body.mediaAssetIds).size) throw error.badRequest('Media not found in this workspace');
+    const videos = found.filter((x) => x.mime.startsWith('video/'));
+    const images = found.filter((x) => !x.mime.startsWith('video/') && !(x.meta as any)?.poster);
+    if (videos.length > 1) throw error.badRequest('A LinkedIn post can carry one video.');
+    if (videos.length && images.length) throw error.badRequest('LinkedIn posts carry either one video or up to nine images, not both.');
   }
   const next = { ...item, ...data };
   const changedApproved = item.approvedHash && approvalHash(next) !== item.approvedHash;

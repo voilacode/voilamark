@@ -2,9 +2,9 @@
  * Post studio: edit on the left, see exactly what LinkedIn will show on the right.
  * One primary action at a time, following the post's state: send for approval → schedule → publish.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Sparkles, LayoutTemplate, Clapperboard, Send, CalendarClock, X, ExternalLink, CheckCircle2, AlertTriangle, Trash2, Monitor, Smartphone } from 'lucide-react';
+import { ArrowLeft, Sparkles, LayoutTemplate, Upload, Clapperboard, Send, CalendarClock, X, ExternalLink, CheckCircle2, AlertTriangle, Trash2, Monitor, Smartphone } from 'lucide-react';
 import { AgencyPage } from '../../../../shared/layout/AppShell';
 import { useApi } from '../../../../shared/lib/useApi';
 import { api } from '../../../../shared/lib/api';
@@ -41,6 +41,8 @@ function PostStudio() {
   const [resolve, setResolve] = useState(false);
   const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [err, setErr] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { if (item) setF({ title: item.title, headline: item.headline ?? '', caption: item.caption, hashtags: item.hashtags, cta: item.cta ?? '', formId: item.formId ?? '' }); }, [item?.id, item?.updatedAt]); // eslint-disable-line
   const dirty = useMemo(() => f && item && (f.title !== item.title || f.headline !== (item.headline ?? '') || f.caption !== item.caption || JSON.stringify(f.hashtags) !== JSON.stringify(item.hashtags) || f.cta !== (item.cta ?? '') || f.formId !== (item.formId ?? '')), [f, item]);
@@ -51,7 +53,8 @@ function PostStudio() {
   const li = cust?.connections?.find((c: any) => c.kind === 'LINKEDIN');
   const authors = li?.meta?.authors ?? [];
   const author = authors.find((a: any) => a.urn === (item.authorUrn ?? li?.meta?.defaultAuthor)) ?? authors[0];
-  const video = item.media.find((m: any) => m.id) && item.videoId ? item.media[0] : null;
+  const video = item.media.find((m: any) => m.kind === 'video') ?? null;
+  const images = item.media.filter((m: any) => m.kind === 'image');
 
   const save = async (silent = false) => {
     setSaving(true); setErr(null);
@@ -73,6 +76,32 @@ function PostStudio() {
     if (!form) return;
     const line = `${f.cta || 'Enquire here'}: ${form.url}`;
     if (!f.caption.includes(form.url)) setF({ ...f, caption: `${f.caption.trim()}\n\n${line}` });
+  };
+  /** Media made outside VoilaMark: one video replaces everything; images are added (up to nine). */
+  const uploadOwn = async (files: File[]) => {
+    setUploading(true);
+    try {
+      const vids = files.filter((f) => f.type.startsWith('video/') || /\.(mp4|mov|m4v)$/i.test(f.name));
+      if (vids.length > 1 || (vids.length && files.length > 1)) throw new Error('Choose one video on its own, or up to nine images.');
+      if (vids.length) {
+        if (vids[0].size > 200 * 1024 * 1024) throw new Error('Videos must be 200 MB or smaller.');
+        const fd = new FormData(); fd.append('customerId', item.customerId); fd.append('file', vids[0]);
+        const r = await api.post('/assets/media', fd);
+        await api.patch(`/content/${item.id}`, { mediaAssetIds: [r.asset.id, ...(r.poster ? [r.poster.id] : [])] });
+        toast.success('Video attached', 'It will be published as a LinkedIn video post.');
+      } else {
+        const keep = video ? [] : images.map((m: any) => m.id);
+        if (keep.length + files.length > 9) throw new Error('A LinkedIn post can carry up to nine images.');
+        const ids: string[] = [];
+        for (const f of files) {
+          const fd = new FormData(); fd.append('customerId', item.customerId); fd.append('file', f);
+          ids.push((await api.post('/assets/media', fd)).asset.id);
+        }
+        await api.patch(`/content/${item.id}`, { mediaAssetIds: [...keep, ...ids] });
+        toast.success(files.length > 1 ? `${files.length} images attached` : 'Image attached');
+      }
+      reload();
+    } catch (e: any) { toast.error('Upload failed', e.message); } finally { setUploading(false); }
   };
   const useImage = async (assetId: string) => {
     await api.patch(`/content/${item.id}`, { mediaAssetIds: [assetId] });
@@ -139,10 +168,22 @@ function PostStudio() {
           </section>
 
           <section className="surface p-5">
-            <div className="mb-3 flex items-center justify-between"><h2 className="t-section">Media</h2>{item.media.length > 0 && editable && <Button size="xs" variant="ghost" icon={<Trash2 className="size-3.5" />} onClick={async () => { await api.patch(`/content/${item.id}`, { mediaAssetIds: [] }); reload(); }}>Remove</Button>}</div>
-            {item.media.length > 0 && <div className="mb-4 flex gap-2">{item.media.slice(0, 1).map((m: any) => video ? <video key={m.id} src={m.url} controls className="max-h-56 rounded-md border border-border" /> : <img key={m.id} src={m.url} alt="" className="max-h-56 rounded-md border border-border" />)}</div>}
+            <div className="mb-3 flex items-center justify-between"><h2 className="t-section">Media</h2>{item.media.length > 0 && editable && <Button size="xs" variant="ghost" icon={<Trash2 className="size-3.5" />} onClick={async () => { await api.patch(`/content/${item.id}`, { mediaAssetIds: [] }); reload(); }}>Remove all</Button>}</div>
+            {item.media.length > 0 && (
+              <div className="mb-4 flex flex-wrap gap-2">
+                {(video ? [video] : images).map((m: any) => (
+                  <div key={m.id} className="group relative">
+                    {m.kind === 'video' ? <video src={m.url} controls className="max-h-56 rounded-md border border-border" /> : <img src={m.url} alt="" className="h-28 w-28 rounded-md border border-border object-cover" />}
+                    {editable && <button aria-label="Remove" onClick={async () => { await api.patch(`/content/${item.id}`, { mediaAssetIds: item.media.filter((x: any) => x.id !== m.id && !(m.kind === 'video' && x.kind === 'poster')).map((x: any) => x.id) }); reload(); }} className="absolute right-1 top-1 rounded bg-black/60 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"><X className="size-3.5" /></button>}
+                  </div>
+                ))}
+                {!video && images.length > 1 && <p className="w-full text-[12px] text-muted-foreground">{images.length} images will be published as a multi-image post.</p>}
+              </div>
+            )}
             {editable && (
-              <div className="grid gap-2 sm:grid-cols-3">
+              <div className="grid gap-2 sm:grid-cols-2">
+                <MediaAction icon={<Upload className="size-4" />} title={uploading ? 'Uploading…' : 'Upload your own'} hint="Images (up to 9) or one MP4/MOV video made elsewhere" onClick={() => !uploading && fileRef.current?.click()} />
+                <input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" className="hidden" onChange={(e) => { const fs = [...(e.target.files ?? [])]; e.target.value = ''; if (fs.length) uploadOwn(fs); }} />
                 <MediaAction icon={<Sparkles className="size-4" />} title="Generate images" hint="AI photography from art direction" onClick={() => setStudio(true)} />
                 <MediaAction icon={<LayoutTemplate className="size-4" />} title={data.design ? 'Open design' : 'Design a graphic'} hint={data.design ? data.design.name : 'Layered editor with brand fonts and logo'} onClick={async () => {
                   if (data.design) return navigate(`/marketing/design/${data.design.id}?customer=${item.customerId}`);
@@ -164,7 +205,7 @@ function PostStudio() {
             <div className="mb-2 flex items-center justify-between"><p className="t-label">Preview</p><Segmented size="xs" value={device} onChange={setDevice} items={[{ value: 'desktop', label: <Monitor className="size-3.5" />, title: 'Desktop' }, { value: 'mobile', label: <Smartphone className="size-3.5" />, title: 'Mobile' }]} /></div>
             <div className={cx('mx-auto', device === 'mobile' ? 'max-w-[360px]' : 'max-w-[555px]')}>
               <LinkedInPreview author={author?.name ?? cust?.customer?.name ?? ''} authorSub={author?.type === 'ORGANIZATION' ? 'Company page' : cust?.customer?.industry} avatarUrl={cust?.brand?.logoUrl} caption={f.caption} hashtags={f.hashtags}
-                mediaUrl={item.media[0]?.url} mediaKind={video ? 'video' : 'image'} mediaPlaceholder={!item.media.length ? (data.concept?.visual ? `Visual direction: ${data.concept.visual.subject}` : 'No media attached') : undefined} linkUrl={item.ctaUrl} />
+                mediaUrl={(video ?? images[0])?.url} mediaKind={video ? 'video' : 'image'} mediaPlaceholder={!item.media.length ? (data.concept?.visual ? `Visual direction: ${data.concept.visual.subject}` : 'No media attached') : undefined} linkUrl={item.ctaUrl} />
             </div>
           </div>
           <section className="surface">

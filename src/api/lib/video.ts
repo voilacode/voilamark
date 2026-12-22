@@ -91,3 +91,26 @@ export async function videoThumbnail(mp4: Buffer): Promise<Buffer> {
     return await fs.readFile(out);
   } finally { await fs.rm(dir, { recursive: true, force: true }); }
 }
+
+/** Checks an uploaded video with ffprobe: it must contain a video stream and last at most 10 minutes (LinkedIn's limit). */
+export async function probeVideo(buf: Buffer): Promise<{ durationSec: number; width: number; height: number }> {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'vm-probe-'));
+  try {
+    const src = path.join(dir, 'in');
+    await fs.writeFile(src, buf);
+    const probe = env.ffmpegPath.replace(/ffmpeg$/, 'ffprobe');
+    const out: string = await new Promise((resolve, reject) => {
+      const p = spawn(probe, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:format=duration', '-of', 'json', src]);
+      let o = ''; let e = '';
+      p.stdout.on('data', (d) => { o += d; }); p.stderr.on('data', (d) => { e += d; });
+      p.on('error', (err) => reject(new Error(`ffprobe could not start (${err.message})`)));
+      p.on('close', (code) => (code === 0 ? resolve(o) : reject(new Error(e.trim() || 'Not a readable video file'))));
+    });
+    const j = JSON.parse(out);
+    const st = j.streams?.[0];
+    if (!st) throw new Error('This file has no video stream');
+    const durationSec = Number(j.format?.duration ?? 0);
+    if (!durationSec || durationSec > 600) throw new Error('Videos must be between 1 second and 10 minutes long');
+    return { durationSec, width: st.width, height: st.height };
+  } finally { await fs.rm(dir, { recursive: true, force: true }); }
+}
