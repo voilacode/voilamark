@@ -27,6 +27,7 @@ export function ImageStudio({ open, onClose, customerId, contentId, initial, hea
   const [aspect, setAspect] = useState('1:1');
   const [quality, setQuality] = useState<'low' | 'medium' | 'high'>('medium');
   const [variations, setVariations] = useState('2');
+  const [provider, setProvider] = useState<'openai' | 'gemini'>('openai');
   const [ref, setRef] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -41,7 +42,7 @@ export function ImageStudio({ open, onClose, customerId, contentId, initial, hea
 
   const generate = async () => {
     setBusy(true); setErr(null);
-    try { await api.post('/designs/images', { customerId, contentId, direction: dir, aspect, quality, variations: Number(variations), referenceAssetId: ref || undefined }); reload(); }
+    try { await api.post('/designs/images', { customerId, contentId, direction: dir, aspect, quality, variations: Number(variations), referenceAssetId: ref || undefined, provider }); reload(); }
     catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   };
   const design = async (assetId: string) => {
@@ -68,8 +69,9 @@ export function ImageStudio({ open, onClose, customerId, contentId, initial, hea
           </Field>
         </div>
         <div className="mt-4 flex flex-wrap items-end gap-4">
+          <Field label="AI provider"><Segmented value={provider} onChange={setProvider} items={[{ value: 'openai', label: 'OpenAI' }, { value: 'gemini', label: 'Google Gemini' }]} /></Field>
           <Field label="Aspect ratio"><Segmented value={aspect} onChange={setAspect} items={['1:1', '4:5', '1.91:1', '9:16'].map((a) => ({ value: a, label: a }))} /></Field>
-          <Field label="Quality"><Segmented value={quality} onChange={setQuality} items={[{ value: 'low', label: 'Draft' }, { value: 'medium', label: 'Standard' }, { value: 'high', label: 'High' }]} /></Field>
+          {provider === 'openai' && <Field label="Quality"><Segmented value={quality} onChange={setQuality} items={[{ value: 'low', label: 'Draft' }, { value: 'medium', label: 'Standard' }, { value: 'high', label: 'High' }]} /></Field>}
           <Field label="Variations"><Segmented value={variations} onChange={setVariations} items={['1', '2', '3', '4'].map((v) => ({ value: v, label: v }))} /></Field>
           <Button variant="primary" className="ml-auto" loading={busy || running} disabled={dir.subject.trim().length < 5} onClick={generate} icon={<Sparkles className="size-4" />}>{running ? 'Generating…' : 'Generate'}</Button>
         </div>
@@ -90,7 +92,7 @@ export function ImageStudio({ open, onClose, customerId, contentId, initial, hea
             <div key={g.id}>
               <div className="mb-2 flex flex-wrap items-center gap-2 text-[12.5px] text-muted-foreground">
                 {g.status === 'SUCCEEDED' ? <Status tone="success">{g.images.length} image{g.images.length === 1 ? '' : 's'}</Status> : ['QUEUED', 'RUNNING'].includes(g.status) ? <Status tone="info">Generating</Status> : <Status tone="error">{g.status === 'BLOCKED' ? 'Blocked' : 'Failed'}</Status>}
-                <span className="truncate">{g.input?.direction?.subject}</span><span>· {g.input?.aspect} · {timeAgo(g.createdAt)}</span>
+                <span className="truncate">{g.input?.direction?.subject}</span><span>· {g.input?.provider === 'gemini' ? 'Gemini' : 'OpenAI'} · {g.input?.aspect} · {timeAgo(g.createdAt)}</span>
               </div>
               {g.error && <p className="mb-2 text-[12.5px] text-error">{g.error}</p>}
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

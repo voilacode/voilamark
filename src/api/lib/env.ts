@@ -27,6 +27,7 @@ export const env = {
     return m === 'mock' && !this.isProd ? 'mock' : 'live';
   },
   get openaiKey() { return str('openai.api.key'); },
+  get geminiKey() { return str('gemini.api.key'); },
   get serperKey() { return str('serper.api.key'); },
   get linkedinClientId() { return str('linkedin.client.id'); },
   get linkedinClientSecret() { return str('linkedin.client.secret'); },

@@ -10,6 +10,7 @@ import { requireAuth, adminOnly } from '../../lib/auth.js';
 import { getSetting, setSetting, DEFAULT_SETTINGS } from '../../lib/settings.js';
 import { openaiStatus, availableModels } from '../../lib/providers/openai.js';
 import { serperStatus } from '../../lib/providers/serper.js';
+import { geminiStatus } from '../../lib/providers/gemini.js';
 import { linkedinConfigured, orgScopesEnabled, apiVersion } from '../../lib/providers/linkedin.js';
 import { enqueue, cancelJob, retryJob } from '../../lib/queue.js';
 import { env } from '../../lib/env.js';
@@ -24,6 +25,7 @@ router.get('/integrations', route(async (_req, res) => {
     mode: env.providerMode,
     integrations: [
       { id: 'openai', name: 'OpenAI', purpose: 'Concepts, images, video scripts, profiles, summaries, classification', ...(await openaiStatus()) },
+      { id: 'gemini', name: 'Google Gemini', purpose: 'Alternative AI image generation for posts', ...(await geminiStatus()) },
       { id: 'serper', name: 'Serper', purpose: 'Lead Finder web search', ...(await serperStatus()) },
       { id: 'linkedin', name: 'LinkedIn', purpose: 'OAuth sign-in and publishing (official API)', configured: linkedinConfigured(), approved: linkedinConfigured(), note: `API version ${apiVersion()} · company pages ${orgScopesEnabled() ? 'requested' : 'not requested (needs Community Management API)'}` },
       { id: 'smtp-imap', name: 'Customer mailboxes', purpose: 'Campaigns, replies and inbox sync', configured: true, approved: true, note: 'Configured per customer in Customers → Accounts' },
@@ -46,7 +48,7 @@ router.get('/models', route(async (_req, res) => {
 }));
 
 router.put('/providers', route(async (req, res) => {
-  const body = parse(z.record(z.enum(['openai', 'serper', 'pexels', 'runway']), z.object({ enabled: z.boolean(), monthlyBudgetUsd: z.number().min(0).max(100000) })), req.body);
+  const body = parse(z.record(z.enum(['openai', 'gemini', 'serper', 'pexels', 'runway']), z.object({ enabled: z.boolean(), monthlyBudgetUsd: z.number().min(0).max(100000) })), req.body);
   const next = { ...(await getSetting('providers')), ...body } as typeof DEFAULT_SETTINGS.providers;
   await setSetting('providers', next);
   await audit(req, 'admin.providers_updated', { meta: body });
@@ -56,8 +58,8 @@ router.put('/providers', route(async (req, res) => {
 router.put('/settings/:key(models|pricing|credits)', route(async (req, res) => {
   const key = req.params.key as 'models' | 'pricing' | 'credits';
   const schemas = {
-    models: z.object({ text: z.array(z.string().max(80)).min(1).max(10), image: z.array(z.string().max(80)).min(1).max(10) }),
-    pricing: z.object({ text: z.object({ inputPerMTok: z.number().min(0), outputPerMTok: z.number().min(0) }), image: z.object({ low: z.number().min(0), medium: z.number().min(0), high: z.number().min(0) }), serperPerQuery: z.number().min(0) }),
+    models: z.object({ text: z.array(z.string().max(80)).min(1).max(10), image: z.array(z.string().max(80)).min(1).max(10), geminiImage: z.array(z.string().max(80)).min(1).max(10) }),
+    pricing: z.object({ text: z.object({ inputPerMTok: z.number().min(0), outputPerMTok: z.number().min(0) }), image: z.object({ low: z.number().min(0), medium: z.number().min(0), high: z.number().min(0) }), serperPerQuery: z.number().min(0), geminiImage: z.number().min(0) }),
     credits: z.object({ concepts: z.number().int().min(0), image: z.number().int().min(0), video: z.number().int().min(0), search: z.number().int().min(0), verify: z.number().int().min(0), email: z.number().int().min(0) }),
   };
   const value = parse(schemas[key], req.body);

@@ -28,6 +28,7 @@ router.post('/images', route(async (req, res) => {
     aspect: z.enum(['1:1', '4:5', '1.91:1', '16:9', '9:16']),
     quality: z.enum(['low', 'medium', 'high']).default('medium'),
     variations: z.number().int().min(1).max(4).default(2),
+    provider: z.enum(['openai', 'gemini']).default('openai'),
     referenceAssetId: z.string().optional(),
   }), req.body);
   await customerAccess(a, body.customerId);

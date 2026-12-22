@@ -31,6 +31,7 @@ The backend reads configuration only through `src/api/lib/env.ts`, using AppKit'
 | Variable | Description |
 |---|---|
 | `OPENAI_API_KEY` | Server-side only. Also needs Super Admin approval and a budget in the app. |
+| `GEMINI_API_KEY` | Optional second image provider. Needs approval and a budget. |
 | `SERPER_API_KEY` | Lead Finder search. Needs approval and a budget. |
 | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | From the LinkedIn developer app. |
 | `LINKEDIN_REDIRECT_URI` | Must match the app exactly, e.g. `https://app.example.com/api/connections/linkedin/callback`. |

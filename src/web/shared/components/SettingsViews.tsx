@@ -100,7 +100,7 @@ export function IntegrationSettings() {
       {data.mode === 'mock' && <Notice tone="warning" title="Test mode">Providers are simulated (VM_PROVIDER_MODE=mock). Outputs are marked “Test mode”. Production always runs live.</Notice>}
       <Card title="Paid providers" description="Nothing paid runs until a provider is approved here with a monthly budget. Each call is metered and checked against this budget and the customer's own limits.">
         <div className="divide-y divide-border rounded-lg border border-border">
-          {(['openai', 'serper', 'pexels', 'runway'] as const).map((k) => {
+          {(['openai', 'gemini', 'serper', 'pexels', 'runway'] as const).filter((k) => prov[k] && data.integrations.some((x: any) => x.id === k)).map((k) => {
             const i = data.integrations.find((x: any) => x.id === k);
             return (
               <div key={k} className="flex flex-wrap items-center gap-3 px-4 py-3">
@@ -145,12 +145,13 @@ function PricingCard({ settings, onSaved }: { settings: any; onSaved: () => void
   const n = (v: any) => Number(v);
   return (
     <Card title="Prices and credits" description="Price estimates reserve budget before each call; the measured cost of every call is then recorded. Check them against the providers' current price lists.">
-      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-7">
         <Field label="Text input $/M tokens"><Input type="number" step="0.01" value={p.text.inputPerMTok} onChange={(e) => setP({ ...p, text: { ...p.text, inputPerMTok: n(e.target.value) } })} /></Field>
         <Field label="Text output $/M tokens"><Input type="number" step="0.01" value={p.text.outputPerMTok} onChange={(e) => setP({ ...p, text: { ...p.text, outputPerMTok: n(e.target.value) } })} /></Field>
         <Field label="Image draft $"><Input type="number" step="0.001" value={p.image.low} onChange={(e) => setP({ ...p, image: { ...p.image, low: n(e.target.value) } })} /></Field>
         <Field label="Image standard $"><Input type="number" step="0.001" value={p.image.medium} onChange={(e) => setP({ ...p, image: { ...p.image, medium: n(e.target.value) } })} /></Field>
         <Field label="Image high $"><Input type="number" step="0.001" value={p.image.high} onChange={(e) => setP({ ...p, image: { ...p.image, high: n(e.target.value) } })} /></Field>
+        <Field label="Gemini image $"><Input type="number" step="0.001" value={p.geminiImage ?? 0.04} onChange={(e) => setP({ ...p, geminiImage: n(e.target.value) })} /></Field>
         <Field label="Serper $/query"><Input type="number" step="0.0001" value={p.serperPerQuery} onChange={(e) => setP({ ...p, serperPerQuery: n(e.target.value) })} /></Field>
       </div>
       <p className="mb-2 mt-5 text-[13px] font-semibold">Credits charged to the customer per operation</p>

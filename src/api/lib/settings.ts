@@ -7,6 +7,7 @@ import { db } from './core.js';
 export const DEFAULT_SETTINGS = {
   providers: {
     openai: { enabled: false, monthlyBudgetUsd: 0 },
+    gemini: { enabled: false, monthlyBudgetUsd: 0 },
     serper: { enabled: false, monthlyBudgetUsd: 0 },
     pexels: { enabled: false, monthlyBudgetUsd: 0 },
     runway: { enabled: false, monthlyBudgetUsd: 0 },
@@ -18,6 +19,7 @@ export const DEFAULT_SETTINGS = {
   models: {
     text: ['gpt-5.2', 'gpt-5.1', 'gpt-5', 'gpt-5-mini', 'gpt-4.1', 'gpt-4.1-mini', 'gpt-4o'],
     image: ['gpt-image-1.5', 'gpt-image-1', 'gpt-image-1-mini'],
+    geminiImage: ['gemini-2.5-flash-image', 'gemini-2.5-flash-image-preview', 'gemini-2.0-flash-preview-image-generation'],
   },
   /**
    * Price estimates used for budget reservations and cost accounting, in USD.
@@ -27,6 +29,7 @@ export const DEFAULT_SETTINGS = {
     text: { inputPerMTok: 2.5, outputPerMTok: 10 },
     image: { low: 0.02, medium: 0.07, high: 0.25 },
     serperPerQuery: 0.001,
+    geminiImage: 0.04,
   },
   credits: { concepts: 1, image: 2, video: 5, search: 1, verify: 1, email: 0 },
 };

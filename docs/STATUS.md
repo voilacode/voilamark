@@ -17,9 +17,10 @@ Key:
 | Website analysis (fetch + robots.txt) | Mock-tested | The fetcher blocks private addresses and obeys robots.txt. Live fetching runs only as part of an approved AI analysis. |
 | OpenAI: text (concepts, profile, summaries, classification, personalisation) | Mock-tested | Not called live; no live spend approved yet. The model is chosen from the account's live model list, by preference order. |
 | OpenAI: images | Mock-tested | One metered call per variation; reference images supported. Not called live. |
+| Google Gemini: images (alternative provider) | Mock-tested | Choose OpenAI or Gemini in the Image studio. Key configured in `.env`; needs Super Admin approval and a budget. Model verified from the key's model list (preferred `gemini-2.5-flash-image`). Not called live. |
 | FFmpeg video rendering | **Live-verified** (local) | Real H.264 render: image motion, subtitles drawn from real Plus Jakarta Sans glyph outlines, logo end card. |
 | Konva design editor and export | **Live-verified** (browser) | Export validated by Sharp and attached to the post. |
-| LinkedIn OAuth and publishing (Posts, Images, Videos APIs) | Mock-tested | Covers single-use state, encrypted tokens, 201 + `x-restli-id`, uncertain outcomes, 401 expiry. Needs LinkedIn app credentials for this deployment's redirect URI. |
+| LinkedIn OAuth and publishing (Posts, Images, Videos APIs) | Mock-tested; app configured | Client ID and secret are set and the sign-in link is valid. You still need to add `http://localhost:5192/api/connections/linkedin/callback` as an authorized redirect URL in the LinkedIn app, then connect. |
 | LinkedIn company pages and engagement metrics | Unavailable until approved | Needs the Community Management API product (`w_organization_social`, `r_organization_admin`, `r_organization_social`). |
 | LinkedIn Lead Sync (native lead forms) | Unavailable | Needs the Lead Sync API. Hosted VoilaMark forms work without it. |
 | Public enquiry forms | **Live-verified** (browser) | A submission from a real browser landed in the correct workspace. |
@@ -51,7 +52,7 @@ Key:
 
 ## Automated test results
 
-`npm test`: **11 files, 72 tests, all passing**, run against `voilamark_next_test`:
+`npm test`: **12 files, 74 tests, all passing**, run against `voilamark_next_test`:
 
 - Providers are always mocked in tests. Real keys are blanked in `tests/setup-env.ts`.
 - Typecheck is clean for both web and API.

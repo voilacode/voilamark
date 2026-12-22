@@ -6,6 +6,7 @@
 import type { Job } from '@prisma/client';
 import { db } from '../lib/core.js';
 import { generateJson, generateImage, ASPECT_TO_SIZE } from '../lib/providers/openai.js';
+import { geminiGenerateImage } from '../lib/providers/gemini.js';
 import { ConceptsSchema, conceptsPrompt, brandContext, imagePrompt, VideoScriptSchema, videoPrompt } from '../lib/ai.js';
 import { BudgetError } from '../lib/usage.js';
 import { PermanentError } from '../lib/queue.js';
@@ -59,9 +60,12 @@ export async function creativeImages(job: Job) {
       const exists = await d.asset.findFirst({ where: { customerId: gen.customerId, kind: 'GENERATED_IMAGE', meta: { path: ['generationId'], equals: gen.id }, AND: { meta: { path: ['variation'], equals: i } } } });
       if (exists) { made++; continue; }
       try {
-        const img = await generateImage({ customerId: gen.customerId, prompt, size: ASPECT_TO_SIZE[input.aspect], quality: input.quality, idempotencyKey: `image:${gen.id}:${i}`, reference, credits, createdById: gen.createdById, refId: gen.id });
+        const common = { customerId: gen.customerId, prompt, idempotencyKey: `image:${gen.id}:${i}`, reference, credits, createdById: gen.createdById, refId: gen.id };
+        const img = input.provider === 'gemini'
+          ? await geminiGenerateImage({ ...common, aspect: input.aspect })
+          : await generateImage({ ...common, size: ASPECT_TO_SIZE[input.aspect], quality: input.quality });
         const meta = await (await import('sharp')).default(img.buffer).metadata();
-        await saveAsset({ customerId: gen.customerId, kind: 'GENERATED_IMAGE', name: `AI image ${i + 1}.png`, buffer: img.buffer, mime: 'image/png', ext: 'png', width: meta.width, height: meta.height, source: 'AI', meta: { generationId: gen.id, variation: i, model: img.model, prompt, aspect: input.aspect, quality: input.quality }, createdById: gen.createdById });
+        await saveAsset({ customerId: gen.customerId, kind: 'GENERATED_IMAGE', name: `AI image ${i + 1}.png`, buffer: img.buffer, mime: 'image/png', ext: 'png', width: meta.width, height: meta.height, source: 'AI', meta: { generationId: gen.id, variation: i, provider: input.provider ?? 'openai', model: img.model, prompt, aspect: input.aspect, quality: input.quality }, createdById: gen.createdById });
         made++;
       } catch (e: any) {
         if (e?.message === 'ALREADY_DONE') { made++; continue; }

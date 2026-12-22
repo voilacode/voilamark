@@ -55,7 +55,7 @@ The demo workspace is synthetic and uses `.test` domains. It deliberately contai
 | Command | Purpose |
 |---|---|
 | `npm run dev` | API, worker and web with reload |
-| `npm test` | 72 tests on `voilamark_next_test`. Migrations are applied first; providers are always mocked. |
+| `npm test` | 74 tests on `voilamark_next_test`. Migrations are applied first; providers are always mocked. |
 | `npm run typecheck` | Web and API type checks |
 | `npm run build` | Web goes to `dist/web` (no source maps); API goes to `dist/api` |
 | `npm run db:migrate:dev -- --name <change>` | Create and apply a new migration, then commit it |

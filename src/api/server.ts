@@ -2,6 +2,17 @@
  * VoilaMark API process. Background work runs in the separate worker process (src/api/worker.ts).
  */
 import 'dotenv/config';
+
+// AppKit's database module watches .env in development and its reload handler calls `require`,
+// which does not exist in ES modules. Editing .env would otherwise crash the process.
+process.on('uncaughtException', (e) => {
+  if (e instanceof ReferenceError && /require is not defined/.test(e.message) && /FSWatcher|database/.test(String(e.stack))) {
+    console.warn('[voilamark] Ignored AppKit .env watcher error. Restart the server to pick up .env changes.');
+    return;
+  }
+  console.error(e);
+  process.exit(1);
+});
 import { createApp } from './app.js';
 import { assertStartupConfig, env } from './lib/env.js';
 import { log } from './lib/core.js';
