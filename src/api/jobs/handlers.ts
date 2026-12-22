@@ -5,6 +5,7 @@ import type { Job } from '@prisma/client';
 import { notifyEmail } from './notify.job.js';
 import { brandAnalyze } from './brand.job.js';
 import { inboxSync, inboxClassify } from './inbox.job.js';
+import { retentionPurge } from './retention.job.js';
 import { sendCampaignEmail, personalizeRecipient } from './campaign.job.js';
 import { runDiscovery, verifyProspect } from './discovery.job.js';
 import { summarizeEnquiry } from './enquiry.job.js';
@@ -29,4 +30,5 @@ export const handlers: Record<string, Handler> = {
   'campaign.personalize': personalizeRecipient,
   'inbox.sync': inboxSync,
   'inbox.classify': inboxClassify,
+  'retention.purge': retentionPurge,
 };

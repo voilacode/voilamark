@@ -44,3 +44,12 @@ registerSchedule(async () => {
 
 registerSchedule(queueDueEmails);
 registerSchedule(queueInboxSyncs);
+registerSchedule(async () => { await enqueue({ type: 'retention.purge', payload: {}, dedupeKey: `retention:${new Date().toISOString().slice(0, 10)}`, maxAttempts: 2 }); });
+
+/** Stale reservations: an operation whose worker died never settles; release it after an hour so budgets are not held forever. */
+registerSchedule(async () => {
+  const d = await db();
+  const stale = await d.usageLedger.findMany({ where: { status: 'RESERVED', createdAt: { lt: new Date(Date.now() - 3600_000) } }, take: 100 });
+  const { release } = await import('../lib/usage.js');
+  for (const r of stale) await release(r.id);
+});
