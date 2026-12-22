@@ -1,0 +1,861 @@
+// VoilaMark data model.
+// Conventions:
+//  - Every tenant-owned table carries `customerId` (the workspace id) with an index. The backend
+//    resolves access through src/api/lib/scope.ts before any query touches these tables.
+//  - All timestamps are timestamptz so raw SQL comparisons with now() are timezone-safe.
+//  - Schema changes go through `prisma migrate dev` and the generated migration is committed.
+//    Never `db push`, never `--accept-data-loss` on an existing database.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  EMPLOYEE
+  CUSTOMER
+}
+
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  passwordHash      String
+  name              String
+  phone             String?
+  role              Role
+  customerId        String? // set for CUSTOMER users only
+  customer          Customer? @relation("CustomerUsers", fields: [customerId], references: [id])
+  isActive          Boolean   @default(true)
+  failedLogins      Int       @default(0)
+  lockedUntil       DateTime? @db.Timestamptz(3)
+  lastLoginAt       DateTime? @db.Timestamptz(3)
+  passwordChangedAt DateTime? @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
+
+  sessions      Session[]
+  resetTokens   PasswordResetToken[]
+  assignments   CustomerAssignment[]
+  notifications Notification[]
+
+  @@index([customerId])
+  @@map("users")
+}
+
+model Session {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique // sha256 of the opaque session secret; the secret itself is never stored
+  ipHash     String?
+  userAgent  String?
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  lastSeenAt DateTime  @default(now()) @db.Timestamptz(3)
+  expiresAt  DateTime  @db.Timestamptz(3)
+  revokedAt  DateTime? @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@map("password_reset_tokens")
+}
+
+enum CustomerStatus {
+  ONBOARDING
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+model Customer {
+  id             String         @id @default(cuid())
+  name           String
+  slug           String         @unique
+  website        String?
+  industry       String
+  contactName    String?
+  contactEmail   String?
+  contactPhone   String?
+  status         CustomerStatus @default(ONBOARDING)
+  onboardingStep Int            @default(1)
+  timezone       String         @default("Asia/Kolkata")
+
+  // Activated services and monthly usage limits (Step 5 of enrollment)
+  services           Json @default("{}") // { content, publishing, forms, discovery, campaigns }: boolean
+  monthlyCredits     Int  @default(0) // credits allocated by the Super Admin per calendar month
+  monthlyAiBudgetUsd Int  @default(0) // hard ceiling for paid AI provider spend, whole USD
+  monthlySearchLimit Int  @default(0) // discovery queries per month
+  monthlyEmailLimit  Int  @default(0) // outbound marketing emails per month
+  monthlyPostLimit   Int  @default(0)
+
+  // Privacy and retention
+  retainEnquiryDays   Int @default(730)
+  retainDiscoveryDays Int @default(180)
+
+  createdById String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  users       User[]               @relation("CustomerUsers")
+  assignments CustomerAssignment[]
+  brand       BrandProfile?
+
+  @@map("customers")
+}
+
+model CustomerAssignment {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isLead     Boolean  @default(false) // the employee notified first for new enquiries
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([customerId, userId])
+  @@index([userId])
+  @@map("customer_assignments")
+}
+
+model BrandProfile {
+  id         String   @id @default(cuid())
+  customerId String   @unique
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  // Business
+  summary         String?
+  products        Json    @default("[]") // [{ name, description }]
+  services        Json    @default("[]") // [{ name, description }]
+  differentiators Json    @default("[]") // string[]
+
+  // Brand
+  logoAssetId  String?
+  colors       Json     @default("[]") // ["#141C2C", ...]
+  headingFont  String   @default("Plus Jakarta Sans")
+  bodyFont     String   @default("Plus Jakarta Sans")
+  visualStyles String[] @default([])
+  writingTone  String?
+  objectives   String[] @default([])
+
+  // Target customers
+  targetIndustries String[] @default([])
+  locations        String[] @default([])
+  jobRoles         String[] @default([])
+  companySizes     String[] @default([])
+  requirements     String[] @default([])
+  exclusions       String[] @default([])
+
+  // Website analysis
+  aiDraft       Json?
+  analyzedAt    DateTime? @db.Timestamptz(3)
+  analyzedPages Json      @default("[]") // [{ url, title, fetchedAt }]
+  reviewedAt    DateTime? @db.Timestamptz(3)
+  reviewedById  String?
+
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("brand_profiles")
+}
+
+enum ConnectionKind {
+  LINKEDIN
+  SMTP
+  IMAP
+}
+
+enum ConnectionStatus {
+  CONNECTED
+  EXPIRED
+  ERROR
+  DISCONNECTED
+}
+
+model Connection {
+  id            String           @id @default(cuid())
+  customerId    String
+  kind          ConnectionKind
+  status        ConnectionStatus @default(DISCONNECTED)
+  label         String?
+  account       String? // e.g. mailbox address or LinkedIn member name
+  secretEnc     String? // AES-256-GCM via appkit security; never returned by the API
+  scopes        String[]         @default([])
+  meta          Json             @default("{}") // non-secret: host, port, authors, lastUid…
+  expiresAt     DateTime?        @db.Timestamptz(3)
+  lastCheckedAt DateTime?        @db.Timestamptz(3)
+  lastError     String?
+  createdAt     DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@unique([customerId, kind])
+  @@index([customerId])
+  @@map("connections")
+}
+
+model OAuthState {
+  id         String   @id @default(cuid())
+  stateHash  String   @unique
+  customerId String
+  userId     String
+  provider   String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@map("oauth_states")
+}
+
+enum AssetKind {
+  LOGO
+  IMAGE
+  GENERATED_IMAGE
+  RENDER
+  VIDEO
+  REFERENCE
+  AUDIO
+}
+
+model Asset {
+  id          String    @id @default(cuid())
+  customerId  String
+  kind        AssetKind
+  name        String
+  storageKey  String    @unique
+  mime        String
+  bytes       Int
+  width       Int?
+  height      Int?
+  sha256      String
+  source      String    @default("UPLOAD") // UPLOAD | AI | RENDER | STOCK
+  meta        Json      @default("{}") // prompt, model, variation, generationId…
+  createdById String?
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  deletedAt   DateTime? @db.Timestamptz(3)
+
+  @@index([customerId, kind])
+  @@map("assets")
+}
+
+enum ContentType {
+  LINKEDIN_POST
+  CAROUSEL
+  PRODUCT_PROMOTION
+  ANNOUNCEMENT
+  EDUCATIONAL
+  ADVERTISEMENT
+  VIDEO
+  CUSTOM
+}
+
+enum ContentStatus {
+  DRAFT
+  IN_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+  SCHEDULED
+  PUBLISHING
+  PUBLISHED
+  FAILED
+  UNCERTAIN
+  ARCHIVED
+}
+
+model ContentItem {
+  id            String        @id @default(cuid())
+  customerId    String
+  type          ContentType
+  objective     String?
+  title         String
+  headline      String?
+  caption       String        @default("")
+  description   String?
+  hashtags      String[]      @default([])
+  cta           String?
+  ctaUrl        String?
+  formId        String?
+  designId      String?
+  videoId       String?
+  mediaAssetIds String[]      @default([])
+  status        ContentStatus @default(DRAFT)
+  platform      String        @default("LINKEDIN")
+  authorUrn     String? // LinkedIn person or organization URN chosen for publishing
+  scheduledAt   DateTime?     @db.Timestamptz(3)
+  publishedAt   DateTime?     @db.Timestamptz(3)
+  externalId    String?
+  externalUrl   String?
+  lastError     String?
+  approvedAt    DateTime?     @db.Timestamptz(3)
+  approvedById  String?
+  approvedHash  String? // hash of the approved caption+media; any later edit invalidates approval
+  generationId  String?
+  conceptIndex  Int?
+  createdById   String?
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
+
+  events   ContentEvent[]
+  attempts PublishAttempt[]
+
+  @@index([customerId, status])
+  @@index([status, scheduledAt])
+  @@map("content_items")
+}
+
+model ContentEvent {
+  id         String      @id @default(cuid())
+  customerId String
+  contentId  String
+  content    ContentItem @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  action     String // CREATED | SUBMITTED | APPROVED | CHANGES_REQUESTED | SCHEDULED | PUBLISHED | FAILED | UNCERTAIN | EDITED | UNSCHEDULED
+  comment    String?
+  actorId    String?
+  createdAt  DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([contentId])
+  @@index([customerId])
+  @@map("content_events")
+}
+
+model PublishAttempt {
+  id             String      @id @default(cuid())
+  customerId     String
+  contentId      String
+  content        ContentItem @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  idempotencyKey String      @unique // contentId + approvedHash: one external publish per approved version
+  status         String // SENDING | SUCCEEDED | FAILED | UNCERTAIN
+  externalId     String?
+  externalUrl    String?
+  httpStatus     Int?
+  error          String?
+  startedAt      DateTime    @default(now()) @db.Timestamptz(3)
+  finishedAt     DateTime?   @db.Timestamptz(3)
+
+  @@index([customerId])
+  @@map("publish_attempts")
+}
+
+model Design {
+  id            String   @id @default(cuid())
+  customerId    String
+  name          String
+  width         Int
+  height        Int
+  template      String?
+  document      Json // { background, layers: [{ id, type: image|text|logo|shape, ... }] }
+  thumbAssetId  String?
+  exportAssetId String?
+  createdById   String?
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([customerId])
+  @@map("designs")
+}
+
+model VideoProject {
+  id            String   @id @default(cuid())
+  customerId    String
+  title         String
+  aspect        String   @default("1:1")
+  script        String   @default("")
+  scenes        Json     @default("[]") // [{ text, assetId, durationSec, motion }]
+  subtitles     Boolean  @default(true)
+  logoOutro     Boolean  @default(true)
+  status        String   @default("DRAFT") // DRAFT | QUEUED | RENDERING | READY | FAILED
+  outputAssetId String?
+  error         String?
+  createdById   String?
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([customerId])
+  @@map("video_projects")
+}
+
+model AiGeneration {
+  id          String   @id @default(cuid())
+  customerId  String
+  kind        String // CONCEPTS | IMAGE | VIDEO_SCRIPT | PROFILE | ENQUIRY_SUMMARY | CLASSIFY_REPLY | PERSONALIZE | VERIFY_PROSPECT
+  status      String   @default("QUEUED") // QUEUED | RUNNING | SUCCEEDED | FAILED | BLOCKED
+  input       Json     @default("{}")
+  output      Json?
+  model       String?
+  error       String?
+  createdById String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([customerId, kind])
+  @@map("ai_generations")
+}
+
+model EnquiryForm {
+  id             String   @id @default(cuid())
+  customerId     String
+  name           String
+  slug           String   @unique // unguessable public id used in /f/:slug
+  campaign       String?
+  platform       String   @default("LINKEDIN")
+  headline       String
+  intro          String?
+  fields         Json // [{ key, type, label, required, options? }]
+  submitLabel    String   @default("Send enquiry")
+  successMessage String   @default("Thank you. We will be in touch shortly.")
+  consentText    String
+  isActive       Boolean  @default(true)
+  createdById    String?
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([customerId])
+  @@map("enquiry_forms")
+}
+
+model Enquiry {
+  id          String   @id @default(cuid())
+  customerId  String
+  formId      String
+  leadId      String?
+  data        Json
+  platform    String?
+  campaign    String?
+  utm         Json     @default("{}")
+  consent     Boolean
+  consentText String
+  dedupeHash  String
+  ipHash      String?
+  userAgent   String?
+  isDuplicate Boolean  @default(false)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([customerId, createdAt])
+  @@index([formId, dedupeHash])
+  @@map("enquiries")
+}
+
+enum LeadSource {
+  INBOUND_FORM
+  OUTBOUND_EMAIL
+  MANUAL
+}
+
+enum LeadStage {
+  NEW_ENQUIRY
+  QUALIFIED
+  MEETING
+  PROPOSAL
+  NEGOTIATION
+  WON
+  LOST
+}
+
+model Lead {
+  id               String     @id @default(cuid())
+  customerId       String
+  source           LeadSource
+  stage            LeadStage  @default(NEW_ENQUIRY)
+  name             String
+  company          String?
+  email            String?
+  phone            String?
+  title            String?
+  requirement      String?
+  aiSummary        String?
+  aiCategory       String?
+  preferredContact String?
+  budgetRange      String?
+  platform         String?
+  campaign         String?
+  formId           String?
+  prospectId       String?    @unique
+  assignedToId     String?
+  lastContactAt    DateTime?  @db.Timestamptz(3)
+  nextFollowUpAt   DateTime?  @db.Timestamptz(3)
+  dealValue        Int? // whole currency units
+  currency         String     @default("INR")
+  qualifiedAt      DateTime?  @db.Timestamptz(3)
+  closedAt         DateTime?  @db.Timestamptz(3)
+  lostReason       String?
+  position         Int        @default(0)
+  createdAt        DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime   @updatedAt @db.Timestamptz(3)
+
+  activities LeadActivity[]
+  tasks      Task[]
+
+  @@index([customerId, stage])
+  @@index([customerId, createdAt])
+  @@map("leads")
+}
+
+model LeadActivity {
+  id         String   @id @default(cuid())
+  customerId String
+  leadId     String
+  lead       Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  kind       String // NOTE | EMAIL_OUT | EMAIL_IN | CALL | MEETING | TASK | STAGE | ENQUIRY | SYSTEM
+  body       String
+  meta       Json     @default("{}")
+  actorId    String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([leadId])
+  @@index([customerId])
+  @@map("lead_activities")
+}
+
+model Task {
+  id           String    @id @default(cuid())
+  customerId   String
+  leadId       String?
+  lead         Lead?     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  kind         String    @default("FOLLOW_UP") // FOLLOW_UP | MEETING
+  title        String
+  dueAt        DateTime  @db.Timestamptz(3)
+  durationMin  Int?
+  location     String?
+  assignedToId String?
+  completedAt  DateTime? @db.Timestamptz(3)
+  createdById  String?
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([customerId, dueAt])
+  @@map("tasks")
+}
+
+model Notification {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customerId String?
+  kind       String
+  title      String
+  body       String?
+  link       String?
+  readAt     DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+// ---------- Outbound discovery ----------
+
+model DiscoverySearch {
+  id           String    @id @default(cuid())
+  customerId   String
+  mode         String // GENERAL | REQUIREMENT
+  brief        String // the employee's plain-language description
+  filters      Json      @default("{}") // { industry, location, businessType, requirement, freshnessDays, exclusions[] }
+  queries      Json      @default("[]") // the exact provider queries sent
+  provider     String
+  status       String    @default("QUEUED") // QUEUED | RUNNING | SUCCEEDED | FAILED | BLOCKED
+  resultCount  Int       @default(0)
+  newProspects Int       @default(0)
+  error        String?
+  scheduleId   String?
+  createdById  String?
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  finishedAt   DateTime? @db.Timestamptz(3)
+
+  @@index([customerId, createdAt])
+  @@map("discovery_searches")
+}
+
+model DiscoveryResult {
+  id          String    @id @default(cuid())
+  customerId  String
+  searchId    String
+  url         String
+  urlHash     String
+  title       String
+  snippet     String?
+  domain      String?
+  publishedAt DateTime? @db.Timestamptz(3)
+  dateSource  String? // provider | linkedin-activity-id | none
+  position    Int?
+  query       String
+  prospectId  String?
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@unique([customerId, urlHash])
+  @@index([searchId])
+  @@map("discovery_results")
+}
+
+model Prospect {
+  id              String   @id @default(cuid())
+  customerId      String
+  dedupeKey       String // normalized domain, or the source URL when no domain is known
+  companyName     String?
+  website         String?
+  domain          String?
+  industry        String?
+  location        String?
+  personName      String?
+  personTitle     String?
+  email           String?
+  emailSourceUrl  String? // the public page where the address was found
+  emailStatus     String   @default("NONE") // NONE | UNVERIFIED | VALID | INVALID | RISKY
+  phone           String?
+  requirement     String?
+  evidence        Json     @default("[]") // [{ url, title, quote, date }]
+  sourceUrls      String[] @default([])
+  fitScore        Int?
+  intentScore     Int?
+  confidenceScore Int?
+  verification    Json     @default("{}") // per-check results with reasons
+  status          String   @default("NEW") // NEW | VERIFYING | NEEDS_VERIFICATION | VERIFIED | REJECTED | IN_CAMPAIGN | REPLIED | INTERESTED | CONVERTED | SUPPRESSED
+  rejectReason    String?
+  searchId        String?
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([customerId, dedupeKey])
+  @@index([customerId, status])
+  @@map("prospects")
+}
+
+model DiscoverySchedule {
+  id            String    @id @default(cuid())
+  customerId    String
+  mode          String
+  brief         String
+  filters       Json      @default("{}")
+  cadence       String    @default("WEEKLY") // DAILY | WEEKLY
+  queriesPerRun Int       @default(3)
+  enabled       Boolean   @default(false)
+  approvedById  String?
+  approvedAt    DateTime? @db.Timestamptz(3)
+  nextRunAt     DateTime? @db.Timestamptz(3)
+  lastRunAt     DateTime? @db.Timestamptz(3)
+  createdById   String?
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([customerId])
+  @@index([enabled, nextRunAt])
+  @@map("discovery_schedules")
+}
+
+// ---------- Email ----------
+
+model EmailTemplate {
+  id          String   @id @default(cuid())
+  customerId  String? // null = shared Voilacode library template
+  name        String
+  industry    String?
+  purpose     String?
+  subject     String
+  body        String
+  followUps   Json     @default("[]") // [{ delayDays, subject, body }]
+  createdById String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([customerId])
+  @@map("email_templates")
+}
+
+model Campaign {
+  id              String    @id @default(cuid())
+  customerId      String
+  name            String
+  templateId      String?
+  status          String    @default("DRAFT") // DRAFT | APPROVED | RUNNING | PAUSED | STOPPED | COMPLETED
+  steps           Json      @default("[]") // frozen sequence: [{ delayDays, subject, body }]
+  personalization String    @default("FIXED") // FIXED | AI_PREPARED (AI drafts are generated before approval and frozen)
+  startAt         DateTime? @db.Timestamptz(3)
+  dailyLimit      Int       @default(40)
+  quietStartHour  Int       @default(19)
+  quietEndHour    Int       @default(9)
+  sendWeekends    Boolean   @default(false)
+  timezone        String    @default("Asia/Kolkata")
+  approvedAt      DateTime? @db.Timestamptz(3)
+  approvedById    String?
+  approvedHash    String?
+  createdById     String?
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+
+  recipients CampaignRecipient[]
+
+  @@index([customerId, status])
+  @@map("campaigns")
+}
+
+model CampaignRecipient {
+  id         String    @id @default(cuid())
+  customerId String
+  campaignId String
+  campaign   Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  prospectId String
+  email      String
+  name       String?
+  variables  Json      @default("{}") // verified values used for {{variables}}
+  drafts     Json      @default("[]") // per-step prepared subject/body, frozen at approval
+  status     String    @default("PENDING") // PENDING | ACTIVE | REPLIED | BOUNCED | UNSUBSCRIBED | COMPLETED | STOPPED | SKIPPED
+  skipReason String?
+  nextStep   Int       @default(0)
+  nextSendAt DateTime? @db.Timestamptz(3)
+  threadId   String?
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@unique([campaignId, prospectId])
+  @@index([customerId])
+  @@index([status, nextSendAt])
+  @@map("campaign_recipients")
+}
+
+model EmailThread {
+  id             String   @id @default(cuid())
+  customerId     String
+  subject        String
+  contactEmail   String
+  contactName    String?
+  leadId         String?
+  prospectId     String?
+  campaignId     String?
+  recipientId    String?
+  classification String? // INTERESTED | MORE_INFO | MEETING | FOLLOW_UP_LATER | NOT_INTERESTED | UNSUBSCRIBE | UNCLEAR
+  classifiedBy   String? // AI | RULE | PERSON
+  recommendation String?
+  unread         Boolean  @default(false)
+  lastMessageAt  DateTime @default(now()) @db.Timestamptz(3)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  messages EmailMessage[]
+
+  @@index([customerId, lastMessageAt])
+  @@index([customerId, contactEmail])
+  @@map("email_threads")
+}
+
+model EmailMessage {
+  id               String      @id @default(cuid())
+  customerId       String
+  threadId         String
+  thread           EmailThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  direction        String // OUT | IN
+  campaignId       String?
+  recipientId      String?
+  step             Int?
+  fromAddr         String
+  toAddr           String
+  subject          String
+  bodyText         String
+  messageId        String? // RFC 5322 Message-ID
+  inReplyTo        String?
+  status           String // QUEUED | SENDING | SENT | FAILED | UNCERTAIN | BOUNCED | RECEIVED
+  providerResponse String?
+  error            String?
+  idempotencyKey   String?     @unique
+  imapUid          Int?
+  sentById         String?
+  sentAt           DateTime?   @db.Timestamptz(3)
+  receivedAt       DateTime?   @db.Timestamptz(3)
+  createdAt        DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@unique([customerId, messageId])
+  @@index([threadId])
+  @@index([customerId, status])
+  @@map("email_messages")
+}
+
+model Suppression {
+  id         String   @id @default(cuid())
+  customerId String
+  email      String
+  reason     String // UNSUBSCRIBE | BOUNCE | COMPLAINT | MANUAL | REPLY_UNSUBSCRIBE
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([customerId, email])
+  @@map("suppressions")
+}
+
+// ---------- Platform ----------
+
+model Job {
+  id          String    @id @default(cuid())
+  type        String
+  customerId  String?
+  payload     Json      @default("{}")
+  status      String    @default("QUEUED") // QUEUED | RUNNING | SUCCEEDED | DEAD | CANCELLED
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  runAt       DateTime  @default(now()) @db.Timestamptz(3)
+  lockedBy    String?
+  lockedUntil DateTime? @db.Timestamptz(3)
+  dedupeKey   String?   @unique
+  lastError   String?
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  startedAt   DateTime? @db.Timestamptz(3)
+  finishedAt  DateTime? @db.Timestamptz(3)
+
+  @@index([status, runAt])
+  @@index([customerId])
+  @@map("jobs")
+}
+
+model UsageLedger {
+  id             String    @id @default(cuid())
+  customerId     String
+  kind           String // AI_TEXT | AI_IMAGE | AI_AUDIO | SEARCH | EMAIL | VIDEO_RENDER
+  provider       String
+  model          String?
+  units          Int       @default(1)
+  inputTokens    Int?
+  outputTokens   Int?
+  costMicroUsd   Int       @default(0) // measured provider cost in millionths of a USD, incremented per call
+  estMicroUsd    Int       @default(0) // reservation held against the budget until settled
+  calls          Int       @default(0) // provider calls made for this operation (retries included)
+  credits        Int       @default(0)
+  status         String    @default("RESERVED") // RESERVED | SETTLED | RELEASED
+  idempotencyKey String    @unique // one row per logical operation: credits are charged once, provider cost accumulates per call
+  refType        String?
+  refId          String?
+  createdById    String?
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  settledAt      DateTime? @db.Timestamptz(3)
+
+  @@index([customerId, createdAt])
+  @@map("usage_ledger")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorRole  String?
+  customerId String?
+  action     String
+  entityType String?
+  entityId   String?
+  meta       Json     @default("{}")
+  ipHash     String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([customerId, createdAt])
+  @@index([actorId, createdAt])
+  @@map("audit_logs")
+}
+
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("app_settings")
+}

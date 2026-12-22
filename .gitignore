@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Builds
+dist/
+*.tsbuildinfo
+
+# Environment and secrets (never commit). .env.example is committed.
+.env
+.env.*
+!.env.example
+
+# Runtime data: uploaded and generated files, logs, backups
+storage/
+uploads/
+logs/
+*.log
+backups/
+test-results/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

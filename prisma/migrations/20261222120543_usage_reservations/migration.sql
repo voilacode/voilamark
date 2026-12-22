@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "usage_ledger" ADD COLUMN     "calls" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "estMicroUsd" INTEGER NOT NULL DEFAULT 0;

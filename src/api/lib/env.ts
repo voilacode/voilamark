@@ -1,0 +1,48 @@
+/**
+ * Typed configuration. Features never read process.env directly: everything comes through
+ * appkit's configClass here (VOILA_* and other UPPER_SNAKE vars become dotted paths).
+ */
+import 'dotenv/config';
+import { configClass } from '@voilajsx/appkit/config';
+
+const config = configClass.get();
+
+const str = (path: string, fallback = ''): string => {
+  const v = config.get(path, fallback);
+  return v === undefined || v === null ? fallback : String(v);
+};
+
+export const env = {
+  get nodeEnv() { return str('node.env', 'development'); },
+  get isProd() { return str('node.env') === 'production'; },
+  get isTest() { return str('node.env') === 'test'; },
+  get port() { return Number(str('port', '3000')); },
+  get appBaseUrl() { return str('app.base.url', 'http://localhost:5173').replace(/\/$/, ''); },
+  get publicApiUrl() { return str('public.api.url', 'http://localhost:3000').replace(/\/$/, ''); },
+  get hashSecret() { return str('vm.hash.secret'); },
+  /** "mock" is honoured only outside production; tests always use mocks. */
+  get providerMode(): 'live' | 'mock' {
+    if (this.isTest) return 'mock';
+    const m = str('vm.provider.mode', 'live');
+    return m === 'mock' && !this.isProd ? 'mock' : 'live';
+  },
+  get openaiKey() { return str('openai.api.key'); },
+  get serperKey() { return str('serper.api.key'); },
+  get linkedinClientId() { return str('linkedin.client.id'); },
+  get linkedinClientSecret() { return str('linkedin.client.secret'); },
+  get linkedinRedirectUri() { return str('linkedin.redirect.uri', 'http://localhost:3000/api/connections/linkedin/callback'); },
+  get systemSmtpUrl() { return str('system.smtp.url'); },
+  get systemMailFrom() { return str('system.mail.from'); },
+  get pexelsKey() { return str('pexels.api.key'); },
+  get runwayKey() { return str('runway.api.key'); },
+  get ffmpegPath() { return str('ffmpeg.path', 'ffmpeg'); },
+};
+
+export function assertStartupConfig() {
+  const missing: string[] = [];
+  if (!process.env.DATABASE_URL) missing.push('DATABASE_URL');
+  if (!process.env.VOILA_AUTH_SECRET || process.env.VOILA_AUTH_SECRET.length < 32) missing.push('VOILA_AUTH_SECRET (32+ chars)');
+  if (!process.env.VOILA_SECURITY_ENCRYPTION_KEY || !/^[0-9a-f]{64}$/i.test(process.env.VOILA_SECURITY_ENCRYPTION_KEY)) missing.push('VOILA_SECURITY_ENCRYPTION_KEY (64 hex)');
+  if (!env.hashSecret || env.hashSecret.length < 32) missing.push('VM_HASH_SECRET (32+ chars)');
+  if (missing.length) throw new Error(`Missing or invalid configuration: ${missing.join(', ')}`);
+}
