@@ -16,7 +16,7 @@ Key:
 | Durable job queue and worker | **Live-verified** (local) | Leases, retries, dead letters, dedupe keys, cancellation; restart test passes. |
 | Website analysis (fetch + robots.txt) | Mock-tested | The fetcher blocks private addresses and obeys robots.txt. Live fetching runs only as part of an approved AI analysis. |
 | OpenAI: text (concepts, profile, summaries, classification, personalisation) | Mock-tested | Not called live; no live spend approved yet. The model is chosen from the account's live model list, by preference order. |
-| OpenAI: images | Mock-tested | One metered call per variation; reference images supported. Not called live. |
+| OpenAI: images | **Live-verified** (22 Dec 2026) | One 1024×1024 image generated live with `gpt-image-2.6-sunburst`, chosen from the account's model list. Metered as one call (2 credits, about $0.07 at the configured price). Reference images supported. |
 | Google Gemini: images (alternative provider) | Mock-tested | Choose OpenAI or Gemini in the Image studio. Key configured in `.env`; needs Super Admin approval and a budget. Model verified from the key's model list (preferred `gemini-2.5-flash-image`). Not called live. |
 | FFmpeg video rendering | **Live-verified** (local) | Real H.264 render: image motion, subtitles drawn from real Plus Jakarta Sans glyph outlines, logo end card. |
 | Konva design editor and export | **Live-verified** (browser) | Export validated by Sharp and attached to the post. |
