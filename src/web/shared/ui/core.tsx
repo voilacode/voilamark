@@ -128,13 +128,24 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
 }
 
 /** Free-text chips: type and press Enter or comma. */
-export function TagInput({ value, onChange, placeholder, suggestions = [], max = 30 }: { value: string[]; onChange: (v: string[]) => void; placeholder?: string; suggestions?: string[]; max?: number }) {
+export function TagInput({ value, onChange, placeholder, suggestions = [], max = 30, hashtags = false }: { value: string[]; onChange: (v: string[]) => void; placeholder?: string; suggestions?: string[]; max?: number; hashtags?: boolean }) {
   const [text, setText] = useState('');
+  /** Adds one or many items: commas always separate; for hashtags, spaces and # separate too. */
   const add = (t: string) => {
-    const v = t.trim().replace(/,$/, '');
-    if (!v || value.includes(v) || value.length >= max) return;
-    onChange([...value, v]);
+    const parts = t.split(hashtags ? /[,\s#]+/ : /,+/).map((x) => x.trim()).filter(Boolean);
+    const next = [...value];
+    for (const v of parts) if (!next.includes(v) && next.length < max) next.push(v);
+    if (next.length !== value.length) onChange(next);
     setText('');
+  };
+  const change = (t: string) => {
+    // Typing or pasting a separator turns everything before it into tags immediately.
+    const sep = hashtags ? /[,\s]/ : /,/;
+    if (sep.test(t)) {
+      const lastSep = Math.max(t.lastIndexOf(','), hashtags ? Math.max(t.lastIndexOf(' '), t.lastIndexOf('\n')) : -1);
+      add(t.slice(0, lastSep));
+      setText(t.slice(lastSep + 1));
+    } else setText(t);
   };
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(text); }
@@ -150,7 +161,7 @@ export function TagInput({ value, onChange, placeholder, suggestions = [], max =
             <button type="button" aria-label={`Remove ${v}`} onClick={() => onChange(value.filter((x) => x !== v))} className="rounded p-0.5 hover:bg-accent"><X className="size-3" /></button>
           </span>
         ))}
-        <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} onBlur={() => add(text)} placeholder={value.length ? '' : placeholder} className="min-w-[8rem] flex-1 bg-transparent px-1 text-[14px] outline-none placeholder:text-muted-foreground/70" />
+        <input value={text} onChange={(e) => change(e.target.value)} onKeyDown={onKey} onBlur={() => add(text)} placeholder={value.length ? '' : placeholder} className="min-w-[8rem] flex-1 bg-transparent px-1 text-[14px] outline-none placeholder:text-muted-foreground/70" />
       </div>
       {open.length > 0 && (
         <div className="flex flex-wrap gap-1.5">

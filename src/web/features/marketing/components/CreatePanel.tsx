@@ -117,7 +117,7 @@ export function CreatePanel({ customer, onClose }: { customer: CustomerLite; onC
               <Field label="Post text" aside={<span className={cx('text-[12px] tabular', manual.caption.length > 2800 ? 'text-error' : 'text-muted-foreground')}>{manual.caption.length} / 3,000</span>} hint="The first two lines show before “…more”.">
                 <Textarea rows={9} value={manual.caption} onChange={(e) => setManual({ ...manual, caption: e.target.value })} placeholder="Write the LinkedIn post exactly as it should appear." />
               </Field>
-              <Field label="Hashtags"><TagInput value={manual.hashtags} onChange={(hashtags) => setManual({ ...manual, hashtags: hashtags.map((h) => h.replace(/^#/, '').replace(/\s+/g, '')) })} max={12} placeholder="Add a hashtag" /></Field>
+              <Field label="Hashtags"><TagInput value={manual.hashtags} onChange={(hashtags) => setManual({ ...manual, hashtags: hashtags.map((h) => h.replace(/^#/, '').replace(/\s+/g, '')) })} max={12} hashtags placeholder="#Hyderabad, #Hospitals, #Doctors" /></Field>
               <Field label="Call to action"><Input value={cta} onChange={(e) => setCta(e.target.value)} /></Field>
               <Field label="Enquiry form" hint="The form link is added to the end of the post.">
                 <Select value={formId} onChange={(e) => setFormId(e.target.value)}>

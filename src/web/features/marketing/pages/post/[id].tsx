@@ -152,7 +152,7 @@ function PostStudio() {
               <Field label="Caption" aside={<span className={cx('text-[12px] tabular', f.caption.length > 2800 ? 'text-error' : 'text-muted-foreground')}>{f.caption.length} / 3,000</span>} hint="The first two lines show before “…more”. Make them count.">
                 <Textarea rows={11} value={f.caption} disabled={!editable} onChange={(e) => setF({ ...f, caption: e.target.value })} className="text-[14.5px]" />
               </Field>
-              <Field label="Hashtags" hint="Three to five relevant tags work best."><TagInput value={f.hashtags} onChange={(hashtags) => setF({ ...f, hashtags: hashtags.map((h) => h.replace(/^#/, '').replace(/\s+/g, '')) })} max={12} placeholder="Add a hashtag" /></Field>
+              <Field label="Hashtags" hint="Three to five relevant tags work best."><TagInput value={f.hashtags} onChange={(hashtags) => setF({ ...f, hashtags: hashtags.map((h) => h.replace(/^#/, '').replace(/\s+/g, '')) })} max={12} hashtags placeholder="#Hyderabad, #Hospitals, #Doctors" /></Field>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Headline on the image"><Input value={f.headline} disabled={!editable} onChange={(e) => setF({ ...f, headline: e.target.value })} /></Field>
                 <Field label="Call to action"><Input value={f.cta} disabled={!editable} onChange={(e) => setF({ ...f, cta: e.target.value })} /></Field>
