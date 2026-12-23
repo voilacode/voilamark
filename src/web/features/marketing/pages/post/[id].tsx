@@ -1,5 +1,5 @@
 /**
- * Post studio: edit on the left, see exactly what LinkedIn will show on the right.
+ * Post studio: edit on the left, see exactly what LinkedIn, Facebook or Instagram will show on the right.
  * One primary action at a time, following the post's state: send for approval → schedule → publish.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -12,6 +12,8 @@ import { useSession } from '../../../../shared/lib/session';
 import { Button, Field, Input, Select, Textarea, TagInput, Status, ErrorNote, Notice, Segmented, cx } from '../../../../shared/ui/core';
 import { Modal } from '../../../../shared/ui/overlay';
 import { LinkedInPreview } from '../../../../shared/ui/LinkedInPreview';
+import { FacebookPreview, InstagramPreview } from '../../../../shared/ui/MetaPreviews';
+import { LinkedinIcon, FacebookIcon, InstagramIcon } from '../../../../shared/ui/platform-icons';
 import { PageSkeleton } from '../../../../shared/ui/skeleton';
 import { useToast } from '../../../../shared/ui/toast';
 import { fmtDate, timeAgo, toLocalInput } from '../../../../shared/lib/format';
@@ -23,6 +25,19 @@ export default function PostStudioPage() {
 }
 
 const EDITABLE = ['DRAFT', 'CHANGES_REQUESTED', 'IN_REVIEW', 'APPROVED', 'SCHEDULED', 'FAILED'];
+export const PLATFORM: Record<string, { name: string; target: string; kind: string; captionMax: number; maxImages: number }> = {
+  LINKEDIN: { name: 'LinkedIn', target: 'Publish as', kind: 'LINKEDIN', captionMax: 3000, maxImages: 9 },
+  FACEBOOK: { name: 'Facebook', target: 'Facebook Page', kind: 'FACEBOOK', captionMax: 3000, maxImages: 10 },
+  INSTAGRAM: { name: 'Instagram', target: 'Instagram account', kind: 'INSTAGRAM', captionMax: 2200, maxImages: 10 },
+};
+/** Accounts a post can go to on a platform, from that platform's connection. */
+export function targetsOf(platform: string, conn: any): Array<{ id: string; name: string; sub?: string; picture?: string | null }> {
+  const m = conn?.meta ?? {};
+  if (platform === 'FACEBOOK') return (m.pages ?? []).map((x: any) => ({ id: x.id, name: x.name, sub: 'Facebook Page', picture: x.picture }));
+  if (platform === 'INSTAGRAM') return (m.accounts ?? []).map((x: any) => ({ id: x.id, name: `@${x.username}`, sub: `Linked to ${x.pageName}`, picture: x.picture }));
+  return (m.authors ?? []).map((x: any) => ({ id: x.urn, name: x.name, sub: x.type === 'ORGANIZATION' ? 'Company page' : undefined }));
+}
+const defaultTargetOf = (platform: string, conn: any) => platform === 'FACEBOOK' ? conn?.meta?.defaultPage : platform === 'INSTAGRAM' ? conn?.meta?.defaultAccount : conn?.meta?.defaultAuthor;
 
 function PostStudio() {
   const { id } = useParams();
@@ -50,9 +65,21 @@ function PostStudio() {
   if (error) return <ErrorNote>{error}</ErrorNote>;
   if (!item || !f) return <PageSkeleton />;
   const editable = EDITABLE.includes(item.status);
-  const li = cust?.connections?.find((c: any) => c.kind === 'LINKEDIN');
-  const authors = li?.meta?.authors ?? [];
-  const author = authors.find((a: any) => a.urn === (item.authorUrn ?? li?.meta?.defaultAuthor)) ?? authors[0];
+  const platform = item.platform || 'LINKEDIN';
+  const P = PLATFORM[platform];
+  const conn = cust?.connections?.find((c: any) => c.kind === P.kind);
+  const targets = targetsOf(platform, conn);
+  const defaultTarget = item.authorUrn ?? defaultTargetOf(platform, conn);
+  const author = targets.find((a) => a.id === defaultTarget) ?? targets[0];
+  const setPlatform = async (next: string) => {
+    if (next === platform) return;
+    try {
+      if (dirty && !(await save(true))) return;
+      const r = await api.patch(`/content/${item.id}`, { platform: next });
+      if (r.content.status === 'DRAFT' && item.status !== 'DRAFT') toast.info('Approval withdrawn', `The post now goes to ${PLATFORM[next].name}, so it needs approval again.`);
+      reload();
+    } catch (e: any) { toast.error(`Cannot switch to ${PLATFORM[next].name}`, e.message); }
+  };
   const video = item.media.find((m: any) => m.kind === 'video') ?? null;
   const images = item.media.filter((m: any) => m.kind === 'image');
 
@@ -82,16 +109,16 @@ function PostStudio() {
     setUploading(true);
     try {
       const vids = files.filter((f) => f.type.startsWith('video/') || /\.(mp4|mov|m4v)$/i.test(f.name));
-      if (vids.length > 1 || (vids.length && files.length > 1)) throw new Error('Choose one video on its own, or up to nine images.');
+      if (vids.length > 1 || (vids.length && files.length > 1)) throw new Error(`Choose one video on its own, or up to ${P.maxImages} images.`);
       if (vids.length) {
         if (vids[0].size > 200 * 1024 * 1024) throw new Error('Videos must be 200 MB or smaller.');
         const fd = new FormData(); fd.append('customerId', item.customerId); fd.append('file', vids[0]);
         const r = await api.post('/assets/media', fd);
         await api.patch(`/content/${item.id}`, { mediaAssetIds: [r.asset.id, ...(r.poster ? [r.poster.id] : [])] });
-        toast.success('Video attached', 'It will be published as a LinkedIn video post.');
+        toast.success('Video attached', platform === 'INSTAGRAM' ? 'It will be published as a Reel.' : `It will be published as a ${P.name} video post.`);
       } else {
         const keep = video ? [] : images.map((m: any) => m.id);
-        if (keep.length + files.length > 9) throw new Error('A LinkedIn post can carry up to nine images.');
+        if (keep.length + files.length > P.maxImages) throw new Error(`A ${P.name} post can carry up to ${P.maxImages} images.`);
         const ids: string[] = [];
         for (const f of files) {
           const fd = new FormData(); fd.append('customerId', item.customerId); fd.append('file', f);
@@ -115,7 +142,7 @@ function PostStudio() {
       case 'APPROVED': case 'FAILED': return <Button variant="primary" icon={<CalendarClock className="size-4" />} onClick={() => setSchedule(true)}>Schedule</Button>;
       case 'SCHEDULED': return <><Button variant="ghost" onClick={() => act('unschedule', {}, 'Unscheduled')}>Unschedule</Button><Button variant="primary" icon={<CalendarClock className="size-4" />} onClick={() => setSchedule(true)}>Reschedule</Button></>;
       case 'UNCERTAIN': return <Button variant="primary" icon={<AlertTriangle className="size-4" />} onClick={() => setResolve(true)}>Confirm what happened</Button>;
-      case 'PUBLISHED': return item.externalUrl ? <a href={item.externalUrl} target="_blank" rel="noreferrer noopener"><Button variant="primary" iconRight={<ExternalLink className="size-4" />}>View on LinkedIn</Button></a> : null;
+      case 'PUBLISHED': return item.externalUrl ? <a href={item.externalUrl} target="_blank" rel="noreferrer noopener"><Button variant="primary" iconRight={<ExternalLink className="size-4" />}>View on {P.name}</Button></a> : null;
       default: return null;
     }
   })();
@@ -148,8 +175,15 @@ function PostStudio() {
         <div className="flex min-w-0 flex-col gap-5">
           <section className="surface p-5">
             <div className="grid gap-4">
+              <Field label="Publish to" hint={platform === 'INSTAGRAM' ? 'Instagram needs an image or a video. Links in the caption are not clickable there.' : platform === 'FACEBOOK' ? 'Posts to a Facebook Page the customer manages.' : undefined}>
+                <Segmented value={platform} onChange={(v) => editable && setPlatform(v)} items={[
+                  { value: 'LINKEDIN', label: <span className="flex items-center gap-1.5"><LinkedinIcon className="size-3.5" />LinkedIn</span> },
+                  { value: 'FACEBOOK', label: <span className="flex items-center gap-1.5"><FacebookIcon className="size-3.5" />Facebook</span> },
+                  { value: 'INSTAGRAM', label: <span className="flex items-center gap-1.5"><InstagramIcon className="size-3.5" />Instagram</span> },
+                ]} />
+              </Field>
               <Field label="Internal title"><Input value={f.title} disabled={!editable} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
-              <Field label="Caption" aside={<span className={cx('text-[12px] tabular', f.caption.length > 2800 ? 'text-error' : 'text-muted-foreground')}>{f.caption.length} / 3,000</span>} hint="The first two lines show before “…more”. Make them count.">
+              <Field label="Caption" aside={<span className={cx('text-[12px] tabular', f.caption.length > P.captionMax - 200 ? 'text-error' : 'text-muted-foreground')}>{f.caption.length} / {P.captionMax.toLocaleString('en-IN')}</span>} hint={platform === 'INSTAGRAM' ? 'Instagram shows about 125 characters before “… more”.' : 'The first two lines show before “…more”. Make them count.'}>
                 <Textarea rows={11} value={f.caption} disabled={!editable} onChange={(e) => setF({ ...f, caption: e.target.value })} className="text-[14.5px]" />
               </Field>
               <Field label="Hashtags" hint="Three to five relevant tags work best."><TagInput value={f.hashtags} onChange={(hashtags) => setF({ ...f, hashtags: hashtags.map((h) => h.replace(/^#/, '').replace(/\s+/g, '')) })} max={12} hashtags placeholder="#Hyderabad, #Hospitals, #Doctors" /></Field>
@@ -177,12 +211,12 @@ function PostStudio() {
                     {editable && <button aria-label="Remove" onClick={async () => { await api.patch(`/content/${item.id}`, { mediaAssetIds: item.media.filter((x: any) => x.id !== m.id && !(m.kind === 'video' && x.kind === 'poster')).map((x: any) => x.id) }); reload(); }} className="absolute right-1 top-1 rounded bg-black/60 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"><X className="size-3.5" /></button>}
                   </div>
                 ))}
-                {!video && images.length > 1 && <p className="w-full text-[12px] text-muted-foreground">{images.length} images will be published as a multi-image post.</p>}
+                {!video && images.length > 1 && <p className="w-full text-[12px] text-muted-foreground">{images.length} images will be published as {platform === 'INSTAGRAM' ? 'a carousel' : 'a multi-image post'}.</p>}
               </div>
             )}
             {editable && (
               <div className="grid gap-2 sm:grid-cols-2">
-                <MediaAction icon={<Upload className="size-4" />} title={uploading ? 'Uploading…' : 'Upload your own'} hint="Images (up to 9) or one MP4/MOV video made elsewhere" onClick={() => !uploading && fileRef.current?.click()} />
+                <MediaAction icon={<Upload className="size-4" />} title={uploading ? 'Uploading…' : 'Upload your own'} hint={`Images (up to ${P.maxImages}) or one MP4/MOV video made elsewhere`} onClick={() => !uploading && fileRef.current?.click()} />
                 <input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" className="hidden" onChange={(e) => { const fs = [...(e.target.files ?? [])]; e.target.value = ''; if (fs.length) uploadOwn(fs); }} />
                 <MediaAction icon={<Sparkles className="size-4" />} title="Generate images" hint="AI photography from art direction" onClick={() => setStudio(true)} />
                 <MediaAction icon={<LayoutTemplate className="size-4" />} title={data.design ? 'Open design' : 'Design a graphic'} hint={data.design ? data.design.name : 'Layered editor with brand fonts and logo'} onClick={async () => {
@@ -204,8 +238,10 @@ function PostStudio() {
           <div>
             <div className="mb-2 flex items-center justify-between"><p className="t-label">Preview</p><Segmented size="xs" value={device} onChange={setDevice} items={[{ value: 'desktop', label: <Monitor className="size-3.5" />, title: 'Desktop' }, { value: 'mobile', label: <Smartphone className="size-3.5" />, title: 'Mobile' }]} /></div>
             <div className={cx('mx-auto', device === 'mobile' ? 'max-w-[360px]' : 'max-w-[555px]')}>
-              <LinkedInPreview author={author?.name ?? cust?.customer?.name ?? ''} authorSub={author?.type === 'ORGANIZATION' ? 'Company page' : cust?.customer?.industry} avatarUrl={cust?.brand?.logoUrl} caption={f.caption} hashtags={f.hashtags}
-                mediaUrl={(video ?? images[0])?.url} mediaKind={video ? 'video' : 'image'} mediaPlaceholder={!item.media.length ? (data.concept?.visual ? `Visual direction: ${data.concept.visual.subject}` : 'No media attached') : undefined} linkUrl={item.ctaUrl} />
+              {platform === 'LINKEDIN' && <LinkedInPreview author={author?.name ?? cust?.customer?.name ?? ''} authorSub={author?.sub ?? cust?.customer?.industry} avatarUrl={cust?.brand?.logoUrl} caption={f.caption} hashtags={f.hashtags}
+                mediaUrl={(video ?? images[0])?.url} mediaKind={video ? 'video' : 'image'} mediaPlaceholder={!item.media.length ? (data.concept?.visual ? `Visual direction: ${data.concept.visual.subject}` : 'No media attached') : undefined} linkUrl={item.ctaUrl} />}
+              {platform === 'FACEBOOK' && <FacebookPreview author={author?.name ?? cust?.customer?.name ?? ''} avatarUrl={author?.picture ?? cust?.brand?.logoUrl} caption={f.caption} hashtags={f.hashtags} mediaUrl={(video ?? images[0])?.url} mediaKind={video ? 'video' : 'image'} mediaCount={video ? 1 : images.length} />}
+              {platform === 'INSTAGRAM' && <InstagramPreview author={author?.name ?? cust?.customer?.name ?? ''} avatarUrl={author?.picture ?? cust?.brand?.logoUrl} caption={f.caption} hashtags={f.hashtags} mediaUrl={(video ?? images[0])?.url} mediaKind={video ? 'video' : 'image'} mediaCount={video ? 1 : images.length} />}
             </div>
           </div>
           <section className="surface">
@@ -229,15 +265,15 @@ function PostStudio() {
       </div>
 
       <ImageStudio open={studio} onClose={() => setStudio(false)} customerId={item.customerId} contentId={item.id} initial={data.concept?.visual} headline={f.headline || item.title} onUseImage={useImage} />
-      {schedule && <ScheduleModal item={item} authors={authors} defaultAuthor={item.authorUrn ?? li?.meta?.defaultAuthor} connected={li?.status === 'CONNECTED'} onClose={() => setSchedule(false)} onDone={() => { setSchedule(false); reload(); }} />}
+      {schedule && <ScheduleModal item={item} platform={platform} targets={targets} defaultTarget={defaultTarget} connected={conn?.status === 'CONNECTED'} onClose={() => setSchedule(false)} onDone={() => { setSchedule(false); reload(); }} />}
       {approve && <OnBehalfModal onClose={() => setApprove(false)} onConfirm={async (comment) => { if (await act('approve', { comment }, 'Approval recorded')) setApprove(false); }} />}
-      {resolve && <ResolveModal onClose={() => setResolve(false)} onConfirm={async (body) => { if (await act('resolve', body, 'Status updated')) setResolve(false); }} />}
+      {resolve && <ResolveModal platform={P.name} onClose={() => setResolve(false)} onConfirm={async (body) => { if (await act('resolve', body, 'Status updated')) setResolve(false); }} />}
     </>
   );
 }
 
 function eventLabel(a: string) {
-  return ({ CREATED: 'created this post', SUBMITTED: 'sent it for approval', APPROVED: 'approved it', CHANGES_REQUESTED: 'requested changes', SCHEDULED: 'scheduled it', UNSCHEDULED: 'unscheduled it', EDITED: 'edited it', EDITED_APPROVAL_RESET: 'edited it after approval (approval withdrawn)', MEDIA_UPDATED: 'updated the media', PUBLISHED: 'published it on LinkedIn', FAILED: 'could not publish it', UNCERTAIN: 'did not get a confirmation from LinkedIn', RESOLVED_PUBLISHED: 'confirmed it is live on LinkedIn', RESOLVED_NOT_PUBLISHED: 'confirmed it was not published', ARCHIVED: 'archived it', PUBLISHING: 'started publishing' } as Record<string, string>)[a] ?? a.toLowerCase();
+  return ({ CREATED: 'created this post', SUBMITTED: 'sent it for approval', APPROVED: 'approved it', CHANGES_REQUESTED: 'requested changes', SCHEDULED: 'scheduled it', UNSCHEDULED: 'unscheduled it', EDITED: 'edited it', EDITED_APPROVAL_RESET: 'edited it after approval (approval withdrawn)', MEDIA_UPDATED: 'updated the media', PUBLISHED: 'published it', FAILED: 'could not publish it', UNCERTAIN: 'did not get a confirmation from the platform', RESOLVED_PUBLISHED: 'confirmed it is live', RESOLVED_NOT_PUBLISHED: 'confirmed it was not published', ARCHIVED: 'archived it', PUBLISHING: 'started publishing' } as Record<string, string>)[a] ?? a.toLowerCase();
 }
 
 function MediaAction({ icon, title, hint, onClick }: { icon: React.ReactNode; title: string; hint: string; onClick: () => void }) {
@@ -249,10 +285,11 @@ function MediaAction({ icon, title, hint, onClick }: { icon: React.ReactNode; ti
   );
 }
 
-function ScheduleModal({ item, authors, defaultAuthor, connected, onClose, onDone }: { item: any; authors: any[]; defaultAuthor?: string; connected: boolean; onClose: () => void; onDone: () => void }) {
+function ScheduleModal({ item, platform, targets, defaultTarget, connected, onClose, onDone }: { item: any; platform: string; targets: Array<{ id: string; name: string; sub?: string }>; defaultTarget?: string; connected: boolean; onClose: () => void; onDone: () => void }) {
+  const P = PLATFORM[platform];
   const next = new Date(Date.now() + 86400_000); next.setHours(10, 0, 0, 0);
   const [when, setWhen] = useState(toLocalInput(item.scheduledAt ?? next));
-  const [author, setAuthor] = useState(defaultAuthor ?? authors[0]?.urn ?? '');
+  const [author, setAuthor] = useState(defaultTarget ?? targets[0]?.id ?? '');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const toast = useToast();
@@ -260,18 +297,18 @@ function ScheduleModal({ item, authors, defaultAuthor, connected, onClose, onDon
     setBusy(true); setErr(null);
     try {
       await api.post(`/content/${item.id}/schedule`, { scheduledAt: now ? 'now' : new Date(when).toISOString(), authorUrn: author });
-      toast.success(now ? 'Publishing now' : 'Scheduled', now ? 'VoilaMark will show the result as soon as LinkedIn confirms it.' : `Publishes ${fmtDate(new Date(when), true)}. The worker publishes it even if no one is signed in.`);
+      toast.success(now ? 'Publishing now' : 'Scheduled', now ? `VoilaMark will show the result as soon as ${P.name} confirms it.` : `Publishes ${fmtDate(new Date(when), true)}. The worker publishes it even if no one is signed in.`);
       onDone();
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   };
   return (
-    <Modal open onClose={onClose} title="Schedule on LinkedIn" description="Only the approved version is published. Any edit withdraws the approval."
+    <Modal open onClose={onClose} title={`Schedule on ${P.name}`} description="Only the approved version is published. Any edit withdraws the approval."
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={busy} disabled={!connected} onClick={() => go(true)}>Publish now</Button><Button variant="primary" loading={busy} disabled={!connected} onClick={() => go(false)}>Schedule</Button></>}>
       <div className="flex flex-col gap-4">
-        {!connected && <Notice tone="warning" title="LinkedIn is not connected">Connect the customer's LinkedIn account in Customers → Accounts first.</Notice>}
+        {!connected && <Notice tone="warning" title={`${P.name} is not connected`}>Connect the customer's {platform === 'FACEBOOK' ? 'Facebook Page' : `${P.name} account`} in Customers → Connected accounts first.</Notice>}
         {err && <ErrorNote>{err}</ErrorNote>}
         <Field label="Date and time"><Input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></Field>
-        <Field label="Publish as"><Select value={author} onChange={(e) => setAuthor(e.target.value)}>{authors.map((a) => <option key={a.urn} value={a.urn}>{a.name}{a.type === 'ORGANIZATION' ? ' (company page)' : ''}</option>)}</Select></Field>
+        <Field label={P.target}><Select value={author} onChange={(e) => setAuthor(e.target.value)}>{targets.map((a) => <option key={a.id} value={a.id}>{a.name}{a.sub ? ` (${a.sub.toLowerCase()})` : ''}</option>)}</Select></Field>
       </div>
     </Modal>
   );
@@ -287,12 +324,12 @@ function OnBehalfModal({ onClose, onConfirm }: { onClose: () => void; onConfirm:
   );
 }
 
-function ResolveModal({ onClose, onConfirm }: { onClose: () => void; onConfirm: (b: any) => void }) {
+function ResolveModal({ platform, onClose, onConfirm }: { platform: string; onClose: () => void; onConfirm: (b: any) => void }) {
   const [url, setUrl] = useState('');
   return (
-    <Modal open onClose={onClose} title="Did this post appear on LinkedIn?" description="LinkedIn did not confirm the result. VoilaMark will not retry on its own, so the post cannot be published twice. Check the profile or page, then tell us."
+    <Modal open onClose={onClose} title={`Did this post appear on ${platform}?`} description={`${platform} did not confirm the result. VoilaMark will not retry on its own, so the post cannot be published twice. Check the profile or page, then tell us.`}
       footer={<><Button variant="ghost" onClick={onClose} icon={<X className="size-4" />}>Not sure yet</Button><Button onClick={() => onConfirm({ outcome: 'not_published' })}>It is not there</Button><Button variant="primary" disabled={!url.startsWith('https://')} onClick={() => onConfirm({ outcome: 'published', url })}>It is live</Button></>}>
-      <Field label="Link to the post (if it is live)"><Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.linkedin.com/feed/update/urn:li:share:…" /></Field>
+      <Field label="Link to the post (if it is live)"><Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" /></Field>
     </Modal>
   );
 }

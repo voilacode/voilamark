@@ -25,7 +25,7 @@ export async function notifyEmail(job: Job) {
   const url = p.link ? `${env.appBaseUrl}${p.link}` : env.appBaseUrl;
   const transport = nodemailer.createTransport({ host: server.host, port: server.port, secure: server.secure, auth: { user: server.user, pass: server.password } });
   await transport.sendMail({
-    from: env.systemMailFrom || { name: 'VoilaMark', address: server.user.includes('@') ? server.user : `no-reply@${server.host.replace(/^smtp\./, '')}` },
+    from: env.systemMailFrom || { name: 'VoilaMark', address: server.defaultFrom || (server.user.includes('@') ? server.user : `no-reply@${server.host.replace(/^smtp\./, '')}`) },
     to: user.email,
     subject: p.title,
     text: `${p.body}\n\n${url}\n\nVoilaMark · Powered by Voilacode Technologies`,

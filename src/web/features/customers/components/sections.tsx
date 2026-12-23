@@ -281,6 +281,11 @@ export function ConnectionsSection({ detail, onChanged }: { detail: CustomerDeta
     if (p === 'connected') toast.success('LinkedIn connected');
     if (p === 'denied') toast.error('LinkedIn connection was cancelled');
     if (p === 'error' || p === 'expired') toast.error('LinkedIn connection failed', 'Start the connection again.');
+    const q = new URLSearchParams(window.location.search);
+    const m = q.get('meta');
+    if (m === 'connected') toast.success('Facebook connected', `${q.get('pages') ?? 0} Page(s) and ${q.get('instagram') ?? 0} Instagram account(s) available.`);
+    if (m === 'denied') toast.error('Facebook connection was cancelled');
+    if (m === 'error' || m === 'expired') toast.error('Facebook connection failed', 'Start the connection again.');
   }, []); // eslint-disable-line
 
   const connectLinkedIn = async () => {
@@ -294,9 +299,17 @@ export function ConnectionsSection({ detail, onChanged }: { detail: CustomerDeta
     reload();
   };
   const setAuthor = async (authorUrn: string) => { await api.put('/connections/linkedin/author', { customerId: cid, authorUrn }); reload(); };
+  const connectMeta = async () => {
+    try { const r = await api.post('/connections/meta/start', { customerId: cid }); window.location.href = r.url; }
+    catch (e: any) { toast.error('Cannot connect Facebook', e.message); }
+  };
+  const setMetaDefault = async (kind: 'facebook' | 'instagram', id: string) => { await api.put(`/connections/${kind}/default`, { customerId: cid, id }); reload(); };
+  const fb = byKind('FACEBOOK');
+  const ig = byKind('INSTAGRAM');
+  const metaReady = !data?.meta || data.meta.configured;
 
   return (
-    <SectionCard title="Connected accounts" description="Publishing uses LinkedIn's official API. Email goes out through the agency mail server, from the customer's own email address.">
+    <SectionCard title="Connected accounts" description="Publishing uses the official LinkedIn and Meta APIs. Email goes out through the agency mail server, from the customer's own email address.">
       <div className="flex flex-col divide-y divide-border rounded-lg border border-border">
         <ConnRow icon={<Linkedin className="size-4" />} iconBg="bg-[#0A66C2]" name="LinkedIn" conn={li}
           detail={li?.status === 'CONNECTED' ? `${li.account} · ${li.meta?.authors?.length ?? 1} author${(li.meta?.authors?.length ?? 1) > 1 ? 's' : ''} · token expires ${fmtDate(li.expiresAt)}` : data?.linkedin && !data.linkedin.configured ? 'LinkedIn app credentials are not configured on the server yet' : 'Publish to a personal profile, and to company pages where LinkedIn grants access'}
@@ -308,26 +321,34 @@ export function ConnectionsSection({ detail, onChanged }: { detail: CustomerDeta
           )}
           {li?.status === 'CONNECTED' && !data?.linkedin?.organizationScopes && <p className="mt-1.5 text-[12px] text-muted-foreground">Company page publishing needs LinkedIn's Community Management API approval for this app.</p>}
         </ConnRow>
+        <ConnRow icon={<Facebook className="size-4" />} iconBg="bg-[#1877F2]" name="Facebook Pages" conn={fb}
+          detail={fb?.status === 'CONNECTED' ? `${fb.meta?.pages?.length ?? 0} Page${fb.meta?.pages?.length === 1 ? '' : 's'} · connected by ${fb.account}` : !metaReady ? 'The Meta app credentials are not configured on the server yet' : 'Publish to the Facebook Pages the customer manages (official Meta API)'}
+          actions={fb && fb.status !== 'DISCONNECTED' ? <><Button size="sm" onClick={connectMeta}>Reconnect</Button><Button size="sm" variant="ghost" onClick={() => disconnect('FACEBOOK')}>Disconnect</Button></> : <Button size="sm" variant="primary" onClick={connectMeta} disabled={!metaReady}>Connect Facebook</Button>}>
+          {fb?.status === 'CONNECTED' && fb.meta?.pages?.length > 1 && (
+            <div className="mt-2 flex items-center gap-2 text-[12.5px]"><span className="text-muted-foreground">Default Page</span>
+              <Select value={fb.meta.defaultPage} onChange={(e) => setMetaDefault('facebook', e.target.value)} className="h-8 w-auto text-[13px]">{fb.meta.pages.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
+            </div>
+          )}
+        </ConnRow>
+        <ConnRow icon={<Instagram className="size-4" />} iconBg="bg-[linear-gradient(135deg,#F58529,#DD2A7B,#8134AF)]" name="Instagram Business" conn={ig}
+          detail={ig?.status === 'CONNECTED' ? `${ig.account}${ig.meta?.accounts?.length > 1 ? ` and ${ig.meta.accounts.length - 1} more` : ''} · linked to ${ig.meta?.accounts?.find((x: any) => x.id === ig.meta?.defaultAccount)?.pageName ?? 'a Facebook Page'}` : ig?.status === 'ERROR' ? 'No Instagram professional account is linked to the shared Pages' : 'Connects with the same Facebook login: the Instagram professional account must be linked to one of the customer\'s Pages'}
+          actions={ig && ig.status !== 'DISCONNECTED' ? <Button size="sm" variant="ghost" onClick={() => disconnect('INSTAGRAM')}>Disconnect</Button> : <Button size="sm" onClick={connectMeta} disabled={!metaReady}>Connect with Facebook</Button>}>
+          {ig?.status === 'CONNECTED' && ig.meta?.accounts?.length > 1 && (
+            <div className="mt-2 flex items-center gap-2 text-[12.5px]"><span className="text-muted-foreground">Default account</span>
+              <Select value={ig.meta.defaultAccount} onChange={(e) => setMetaDefault('instagram', e.target.value)} className="h-8 w-auto text-[13px]">{ig.meta.accounts.map((x: any) => <option key={x.id} value={x.id}>@{x.username}</option>)}</Select>
+            </div>
+          )}
+        </ConnRow>
         {(['SMTP', 'IMAP'] as const).map((k) => {
           const c = byKind(k);
           return (
             <ConnRow key={k} icon={k === 'SMTP' ? <Mail className="size-4" /> : <InboxIcon className="size-4" />} iconBg="bg-[#202A3B]" name={k === 'SMTP' ? 'Sender email' : 'Reply mailbox (IMAP, optional)'} conn={c}
               detail={k === 'SMTP'
-                ? (c && c.status !== 'DISCONNECTED' ? `${c.meta?.fromName ? `${c.meta.fromName} <${c.account}>` : c.account}${c.meta?.replyTo ? ` · replies to ${c.meta.replyTo}` : ''}${c.meta?.host ? ` · own server ${c.meta.host}` : ' · sent through the agency mail server'}` : 'The address campaign emails and replies are sent from. Sent through the agency mail server.')
+                ? (c && c.status !== 'DISCONNECTED' ? (data?.sendingAs ? `Sends as ${data.sendingAs.from}${data.sendingAs.replyTo ? ` · replies go to ${data.sendingAs.replyTo}` : ''}${data.sendingAs.viaAgency ? ' (domain not verified on the mail server, so the agency address is used)' : ''}` : `${c.account} · cannot send yet`) : 'The address campaign emails and replies are sent from. Sent through the agency mail server.')
                 : (c?.status === 'CONNECTED' || c?.status === 'ERROR' ? `${c.account} · ${c.meta?.host}:${c.meta?.port} · checked ${timeAgo(c.lastCheckedAt)}` : 'Reads replies from the customer\'s mailbox so they appear in the Inbox')}
               actions={user?.role === 'CUSTOMER' ? null : c && c.status !== 'DISCONNECTED' ? <><Button size="sm" onClick={() => test(k)}>Test</Button><Button size="sm" onClick={() => setMailbox(k)}>Edit</Button><Button size="sm" variant="ghost" onClick={() => disconnect(k)}>Remove</Button></> : <Button size="sm" variant="primary" onClick={() => setMailbox(k)}>{k === 'SMTP' ? 'Add sender email' : 'Connect'}</Button>} />
           );
         })}
-      </div>
-      <p className="mb-2 mt-6 t-overline uppercase">Coming soon</p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {[{ n: 'Facebook Pages', i: <Facebook className="size-4" />, bg: 'bg-[#1877F2]' }, { n: 'Instagram Business', i: <Instagram className="size-4" />, bg: 'bg-[linear-gradient(135deg,#F58529,#DD2A7B,#8134AF)]' }].map((x) => (
-          <div key={x.n} className="flex items-center gap-3 rounded-lg border border-border bg-muted/40 px-3.5 py-3">
-            <span className={cx('flex size-8 items-center justify-center rounded-md text-white', x.bg)}>{x.i}</span>
-            <div className="flex-1"><p className="text-[13.5px] font-semibold">{x.n}</p><p className="text-[12.5px] text-muted-foreground">Publishing and enquiry capture are planned for a later release.</p></div>
-            <Status tone="neutral" dot={false}>Coming soon</Status>
-          </div>
-        ))}
       </div>
       {mailbox === 'SMTP' && <SenderModal customerId={cid} existing={byKind('SMTP')} defaultName={detail.customer.name} onClose={() => setMailbox(null)} onSaved={(c) => { setMailbox(null); reload(); onChanged(); if (c.status === 'ERROR') toast.error('Sender saved, but email cannot go out yet', c.lastError); else toast.success('Sender email saved'); }} />}
       {mailbox === 'IMAP' && <MailboxModal kind="IMAP" customerId={cid} existing={byKind('IMAP')} onClose={() => setMailbox(null)} onSaved={() => { setMailbox(null); reload(); onChanged(); toast.success('Reply mailbox connected', 'The connection test passed.'); }} />}
@@ -380,7 +401,7 @@ function SenderModal({ customerId, existing, defaultName, onClose, onSaved }: { 
         <Field label="Send from (email)"><Input type="email" value={f.fromEmail} onChange={(e) => setF({ ...f, fromEmail: e.target.value })} placeholder="hello@sunriseclinic.in" autoFocus /></Field>
         <Field label="Sender name" hint="Shown as the sender in the recipient's inbox."><Input value={f.fromName} onChange={(e) => setF({ ...f, fromName: e.target.value })} placeholder="Ravi from Sunrise Clinic" /></Field>
         <Field label="Replies go to (optional)" hint="Leave empty to receive replies at the send-from address."><Input type="email" value={f.replyTo} onChange={(e) => setF({ ...f, replyTo: e.target.value })} placeholder={f.fromEmail || 'name@company.com'} /></Field>
-        <Notice tone="info" title="Before the first campaign">{domain ? <>Make sure <b>{domain}</b> is verified on the agency mail server (SPF and DKIM records), otherwise emails may land in spam or be rejected.</> : 'The sender\'s domain must be verified on the agency mail server (SPF and DKIM records), otherwise emails may land in spam or be rejected.'}</Notice>
+        <Notice tone="info" title="How it is sent">{domain ? <>If <b>{domain}</b> is verified on the agency mail server, emails come from this address. If not, they come from the agency's address with this sender name, and replies still go to {f.replyTo || f.fromEmail}.</> : 'If the domain is verified on the agency mail server, emails come from this address. If not, they come from the agency\'s address with this sender name, and replies still go to the customer.'}</Notice>
       </div>
     </Modal>
   );

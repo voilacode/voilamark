@@ -1,8 +1,8 @@
 /**
- * Customer account connections: LinkedIn (official OAuth), SMTP and IMAP.
+ * Customer account connections: LinkedIn and Meta (Facebook Pages, Instagram) through their
+ * official OAuth, the customer's sender email, and IMAP.
  * Secrets are encrypted with AES-256-GCM bound to the customer and connection type, never returned
  * to the browser, and only decrypted inside the API/worker when a job needs them.
- * Facebook and Instagram are shown as Coming Soon by the web app; there is no Meta integration.
  */
 import express from 'express';
 import { z } from 'zod';
@@ -11,8 +11,9 @@ import { db, parse, route, error, audit, encryptSecret, decryptSecret, randomTok
 import { requireAuth, actorOf, customerAccess } from '../../lib/auth.js';
 import { env } from '../../lib/env.js';
 import * as li from '../../lib/providers/linkedin.js';
+import * as meta from '../../lib/providers/meta.js';
 import { testSmtp, testImap, type ImapSettings } from '../../lib/providers/mail.js';
-import { senderFor, mailServerInfo } from '../../lib/sender.js';
+import { senderFor, mailServerInfo, sendingAs } from '../../lib/sender.js';
 
 const router = express.Router();
 
@@ -25,7 +26,7 @@ export async function loadSecret<T>(customerId: string, kind: ConnectionKind): P
   return { conn, secret: decryptSecret<T>(conn.secretEnc, aad(customerId, kind)) };
 }
 
-export const connectionJson = (x: any) => ({ kind: x.kind, status: x.status, account: x.account, label: x.label, scopes: x.scopes, expiresAt: x.expiresAt, lastCheckedAt: x.lastCheckedAt, lastError: x.lastError, meta: { host: x.meta?.host, port: x.meta?.port, secure: x.meta?.secure, fromEmail: x.meta?.fromEmail, fromName: x.meta?.fromName, replyTo: x.meta?.replyTo, shared: x.meta?.shared, authors: x.meta?.authors, defaultAuthor: x.meta?.defaultAuthor, mailbox: x.meta?.mailbox, lastSyncAt: x.meta?.lastSyncAt } });
+export const connectionJson = (x: any) => ({ kind: x.kind, status: x.status, account: x.account, label: x.label, scopes: x.scopes, expiresAt: x.expiresAt, lastCheckedAt: x.lastCheckedAt, lastError: x.lastError, meta: { host: x.meta?.host, port: x.meta?.port, secure: x.meta?.secure, fromEmail: x.meta?.fromEmail, fromName: x.meta?.fromName, replyTo: x.meta?.replyTo, shared: x.meta?.shared, authors: x.meta?.authors, defaultAuthor: x.meta?.defaultAuthor, pages: x.meta?.pages, defaultPage: x.meta?.defaultPage, accounts: x.meta?.accounts, defaultAccount: x.meta?.defaultAccount, mailbox: x.meta?.mailbox, lastSyncAt: x.meta?.lastSyncAt } });
 
 /* ---------- LinkedIn OAuth callback (no session needed: the single-use state binds it) ---------- */
 router.get('/linkedin/callback', route(async (req, res) => {
@@ -59,6 +60,52 @@ router.get('/linkedin/callback', route(async (req, res) => {
   }
 }));
 
+/* ---------- Meta OAuth callback: one login connects Facebook Pages and linked Instagram accounts ---------- */
+router.get('/meta/callback', route(async (req, res) => {
+  const d = await db();
+  const state = String(req.query.state || '');
+  const row = state ? await d.oAuthState.findUnique({ where: { stateHash: sha256(state) } }) : null;
+  if (row) await d.oAuthState.delete({ where: { id: row.id } });
+  const back = (customerId: string | null, q: string) => res.redirect(`${env.appBaseUrl}${customerId ? `/customers/${customerId}` : '/customers'}?tab=connections&${q}`);
+  if (!row || row.expiresAt < new Date() || row.provider !== 'meta') return back(row?.customerId ?? null, 'meta=expired');
+  if (req.query.error) return back(row.customerId, 'meta=denied');
+  try {
+    const r = await meta.connect(String(req.query.code || ''));
+    const customerId = row.customerId;
+    const now = new Date();
+    const pages = r.pages.map((p) => ({ id: p.id, name: p.name, picture: p.picture ?? null }));
+    const accounts = r.pages.filter((p) => p.instagram).map((p) => ({ id: p.instagram!.id, username: p.instagram!.username, picture: p.instagram!.picture ?? null, pageId: p.id, pageName: p.name }));
+    const fbPrev = (await d.connection.findUnique({ where: { customerId_kind: { customerId, kind: 'FACEBOOK' } } }))?.meta as any;
+    const igPrev = (await d.connection.findUnique({ where: { customerId_kind: { customerId, kind: 'INSTAGRAM' } } }))?.meta as any;
+    const fb = {
+      status: (pages.length ? 'CONNECTED' : 'ERROR') as 'CONNECTED' | 'ERROR', account: r.userName, scopes: r.scopes, expiresAt: null, lastCheckedAt: now,
+      lastError: pages.length ? null : 'No Facebook Pages were shared. Reconnect and select the Pages to manage.',
+      secretEnc: encryptSecret({ pages: Object.fromEntries(r.pages.map((p) => [p.id, p.token])) }, aad(customerId, 'FACEBOOK')),
+      meta: { pages, defaultPage: pages.some((p) => p.id === fbPrev?.defaultPage) ? fbPrev.defaultPage : pages[0]?.id ?? null, connectedBy: row.userId },
+    };
+    await d.connection.upsert({ where: { customerId_kind: { customerId, kind: 'FACEBOOK' } }, create: { customerId, kind: 'FACEBOOK', ...fb }, update: fb });
+    if (accounts.length || igPrev) {
+      const ig = {
+        status: (accounts.length ? 'CONNECTED' : 'ERROR') as 'CONNECTED' | 'ERROR', account: accounts[0] ? `@${accounts[0].username}` : null, scopes: r.scopes, expiresAt: null, lastCheckedAt: now,
+        lastError: accounts.length ? null : 'No Instagram professional account is linked to the shared Pages.',
+        secretEnc: encryptSecret({ accounts: Object.fromEntries(r.pages.filter((p) => p.instagram).map((p) => [p.instagram!.id, p.token])) }, aad(customerId, 'INSTAGRAM')),
+        meta: { accounts, defaultAccount: accounts.some((x) => x.id === igPrev?.defaultAccount) ? igPrev.defaultAccount : accounts[0]?.id ?? null, connectedBy: row.userId },
+      };
+      await d.connection.upsert({ where: { customerId_kind: { customerId, kind: 'INSTAGRAM' } }, create: { customerId, kind: 'INSTAGRAM', ...ig }, update: ig });
+    }
+    (req as any).actor = { id: row.userId };
+    await audit(req, 'connection.meta_connected', { customerId, entityType: 'connection', meta: { pages: pages.length, instagram: accounts.length, scopes: r.scopes } });
+    return back(customerId, `meta=connected&pages=${pages.length}&instagram=${accounts.length}`);
+  } catch (e: any) {
+    await d.connection.upsert({
+      where: { customerId_kind: { customerId: row.customerId, kind: 'FACEBOOK' } },
+      create: { customerId: row.customerId, kind: 'FACEBOOK', status: 'ERROR', lastError: String(e.message).slice(0, 300) },
+      update: { status: 'ERROR', lastError: String(e.message).slice(0, 300) },
+    });
+    return back(row.customerId, 'meta=error');
+  }
+}));
+
 router.use(...requireAuth);
 
 router.get('/', route(async (req, res) => {
@@ -69,7 +116,9 @@ router.get('/', route(async (req, res) => {
   const rows = await d.connection.findMany({ where: { customerId } });
   res.json({
     connections: rows.map(connectionJson),
+    sendingAs: rows.some((r) => r.kind === 'SMTP') ? await sendingAs(customerId) : null,
     linkedin: { configured: li.linkedinConfigured() || env.providerMode === 'mock', organizationScopes: li.orgScopesEnabled(), apiVersion: li.apiVersion() },
+    meta: { configured: meta.metaConfigured() || env.providerMode === 'mock', apiVersion: env.metaApiVersion, redirectUri: env.metaRedirectUri },
   });
 }));
 
@@ -82,6 +131,32 @@ router.post('/linkedin/start', route(async (req, res) => {
   const d = await db();
   await d.oAuthState.create({ data: { stateHash: sha256(state), customerId, userId: a.id, provider: 'linkedin', expiresAt: new Date(Date.now() + 10 * 60_000) } });
   res.json({ url: li.authorizeUrl(state) });
+}));
+
+router.post('/meta/start', route(async (req, res) => {
+  const a = actorOf(req);
+  const { customerId } = parse(z.object({ customerId: z.string() }), req.body);
+  await customerAccess(a, customerId);
+  if (!meta.metaConfigured() && env.providerMode !== 'mock') throw error.conflict('Facebook and Instagram are not configured on this server. Add META_APP_ID and META_APP_SECRET from the Meta developer app.');
+  const state = randomToken(24);
+  const d = await db();
+  await d.oAuthState.create({ data: { stateHash: sha256(state), customerId, userId: a.id, provider: 'meta', expiresAt: new Date(Date.now() + 10 * 60_000) } });
+  res.json({ url: meta.authorizeUrl(state) });
+}));
+
+/** Default Facebook Page or Instagram account for new posts. */
+router.put('/:kind(facebook|instagram)/default', route(async (req, res) => {
+  const a = actorOf(req);
+  const kind = req.params.kind.toUpperCase() as 'FACEBOOK' | 'INSTAGRAM';
+  const { customerId, id } = parse(z.object({ customerId: z.string(), id: z.string() }), req.body);
+  await customerAccess(a, customerId);
+  const d = await db();
+  const c = await d.connection.findUnique({ where: { customerId_kind: { customerId, kind } } });
+  const m = (c?.meta ?? {}) as any;
+  const list = kind === 'FACEBOOK' ? m.pages : m.accounts;
+  if (!c || !(list ?? []).some((x: any) => x.id === id)) throw error.badRequest('That account is not available on this connection');
+  await d.connection.update({ where: { id: c.id }, data: { meta: { ...m, [kind === 'FACEBOOK' ? 'defaultPage' : 'defaultAccount']: id }, ...(kind === 'INSTAGRAM' ? { account: `@${list.find((x: any) => x.id === id).username}` } : {}) } });
+  res.json({ ok: true });
 }));
 
 router.put('/linkedin/author', route(async (req, res) => {
@@ -127,7 +202,7 @@ router.put('/smtp', route(async (req, res) => {
   const data = { status: (server ? 'CONNECTED' : 'ERROR') as 'CONNECTED' | 'ERROR', account: body.fromEmail, lastCheckedAt: new Date(), lastError: server ? null : 'The agency mail server is not set up yet (Settings → Integrations).', secretEnc: null, meta };
   const conn = await d.connection.upsert({ where: { customerId_kind: { customerId: body.customerId, kind: 'SMTP' } }, create: { customerId: body.customerId, kind: 'SMTP', ...data }, update: data });
   await audit(req, 'connection.sender_saved', { customerId: body.customerId, entityType: 'connection', entityId: conn.id, meta: { fromEmail: body.fromEmail } });
-  res.json({ connection: connectionJson(conn) });
+  res.json({ connection: connectionJson(conn), sendingAs: await sendingAs(body.customerId) });
 }));
 
 /** Reply mailbox (IMAP): saved only after a successful live connection test. */
@@ -186,12 +261,12 @@ router.post('/:kind(smtp|imap)/test', route(async (req, res) => {
   }
 }));
 
-router.delete('/:kind(linkedin|smtp|imap)', route(async (req, res) => {
+router.delete('/:kind(linkedin|smtp|imap|facebook|instagram)', route(async (req, res) => {
   const a = actorOf(req);
   const kind = req.params.kind.toUpperCase() as ConnectionKind;
   const customerId = String(req.query.customerId || '');
   await customerAccess(a, customerId);
-  if (a.role === 'CUSTOMER' && kind !== 'LINKEDIN') throw error.forbidden('Ask your Voilacode team to change mailbox settings.');
+  if (a.role === 'CUSTOMER' && !['LINKEDIN', 'FACEBOOK', 'INSTAGRAM'].includes(kind)) throw error.forbidden('Ask your Voilacode team to change mailbox settings.');
   const d = await db();
   await d.connection.updateMany({ where: { customerId, kind }, data: { status: 'DISCONNECTED', secretEnc: null, lastError: null } });
   await audit(req, `connection.${kind.toLowerCase()}_disconnected`, { customerId, entityType: 'connection' });

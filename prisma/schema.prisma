@@ -176,6 +176,8 @@ enum ConnectionKind {
   LINKEDIN
   SMTP
   IMAP
+  FACEBOOK
+  INSTAGRAM
 }
 
 enum ConnectionStatus {

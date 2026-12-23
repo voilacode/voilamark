@@ -10,7 +10,8 @@ import crypto from 'node:crypto';
 import sharp from 'sharp';
 import { storageClass } from '@voilajsx/appkit/storage';
 import type { AssetKind } from '@prisma/client';
-import { db, error, sha256 } from './core.js';
+import { db, error, sha256, hmac, timingSafeEqual } from './core.js';
+import { env } from './env.js';
 
 const storage = storageClass.get();
 
@@ -69,3 +70,27 @@ export async function deleteStored(storageKey: string) {
 
 /** URL the web app uses to show an asset; the route checks the viewer's access. */
 export const assetUrl = (id: string | null | undefined) => (id ? `/api/assets/${id}/file` : null);
+
+/**
+ * Time-limited public link to one asset, for platforms that fetch media themselves (Instagram).
+ * Images are served as JPEG, which Instagram requires. Links expire; they are never listed anywhere.
+ */
+export function publicMediaUrl(assetId: string, ttlSeconds = 6 * 3600) {
+  const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
+  const sig = hmac(`media:${assetId}:${exp}`).slice(0, 32);
+  return `${env.appBaseUrl}/api/public/media/${assetId}.${exp}.${sig}`;
+}
+
+export function checkPublicMediaToken(token: string): string | null {
+  const [id, exp, sig] = String(token || '').split('.');
+  if (!id || !exp || !sig || Number(exp) < Date.now() / 1000) return null;
+  return timingSafeEqual(sig, hmac(`media:${id}:${exp}`).slice(0, 32)) ? id : null;
+}
+
+/** True when Meta's servers could reach this app (not localhost or a private address). */
+export function isPubliclyReachable() {
+  try {
+    const h = new URL(env.appBaseUrl).hostname;
+    return !(h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.test') || /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1)/.test(h));
+  } catch { return false; }
+}

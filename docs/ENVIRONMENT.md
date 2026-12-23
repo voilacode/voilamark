@@ -35,9 +35,12 @@ The backend reads configuration only through `src/api/lib/env.ts`, using AppKit'
 | `SERPER_API_KEY` | Lead Finder search. Needs approval and a budget. |
 | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | From the LinkedIn developer app. |
 | `LINKEDIN_REDIRECT_URI` | Must match the app exactly, e.g. `https://app.example.com/api/connections/linkedin/callback`. |
+| `META_APP_ID`, `META_APP_SECRET` | Meta developer app (Business type) with **Facebook Login for Business**. Needed to connect Facebook Pages and Instagram professional accounts. Permissions: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `business_management`, `instagram_basic`, `instagram_content_publish`. Publishing for customers outside your own business needs Meta App Review. |
+| `META_REDIRECT_URI` | Optional. Defaults to `APP_BASE_URL/api/connections/meta/callback`. Add the same URL under Facebook Login → Valid OAuth Redirect URIs. |
+| `META_API_VERSION` | Optional. Graph API version, default `v23.0`. |
 | `LINKEDIN_API_VERSION` | Optional `YYYYMM` value. Default: two months before today. |
 | `LINKEDIN_ORG_SCOPES` | `true` requests company-page scopes. Needs the Community Management API product. |
-| `SYSTEM_SMTP_URL`, `SYSTEM_MAIL_FROM` | Optional fallback for the agency mail server. The normal place to set it is **Settings → Integrations → Agency mail server**, where the password is stored encrypted. One server sends email for every customer (campaigns, replies, notifications and password resets). Each customer only has a sender email. `SYSTEM_MAIL_FROM` is the From address for notifications. |
+| `SYSTEM_SMTP_URL`, `SYSTEM_MAIL_FROM` | Optional fallback for the agency mail server. The normal place to set it is **Settings → Integrations → Agency mail server**, where the password is stored encrypted. One server sends email for every customer (campaigns, replies, notifications and password resets). Each customer only has a sender email. `SYSTEM_MAIL_FROM` is the default From address. It must be on a domain verified on the relay. Customers on other domains send from it in their own name, with Reply-To set to their address. Resend: `smtps://resend:<API key>@smtp.resend.com:465`. |
 | `PEXELS_API_KEY`, `RUNWAY_API_KEY` | Optional adapters. Off until approved. |
 | `FFMPEG_PATH` | Defaults to `ffmpeg`. |
 

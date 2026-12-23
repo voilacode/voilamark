@@ -34,7 +34,8 @@ Key:
 | System notification email | Unavailable until configured | Uses the agency mail server once it is set; until then notifications are in-app only. |
 | Object storage | **Live-verified** (local disk) | S3 and R2 work through AppKit storage once bucket credentials are set. |
 | Pexels stock footage, Runway generative video | Unavailable | Adapters disabled until a key and budget are approved. |
-| Facebook and Instagram | Unavailable | Shown as Coming Soon, as the brief requires. |
+| Facebook Pages and Instagram (Graph API) | Mock-tested; needs a Meta app | One Facebook login connects the customer's Pages and linked Instagram professional accounts. Each post chooses LinkedIn, Facebook or Instagram, with the same approval and exactly-once publishing. Needs `META_APP_ID` and `META_APP_SECRET`, and Meta App Review for customers' Pages. Instagram fetches media from VoilaMark, so it only works once the app is on a public HTTPS address. |
+| Agency mail server (Resend) | Live login verified | `smtp.resend.com` accepted the login. Default sender `noreply+voilamark@mail.bloomneo.com`. No email has been sent yet. |
 
 ## Acceptance tests (brief §23)
 

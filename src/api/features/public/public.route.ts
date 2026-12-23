@@ -1,5 +1,5 @@
 /**
- * Public endpoints (no sign-in): branded enquiry forms and email unsubscribe.
+ * Public endpoints (no sign-in): branded enquiry forms, email unsubscribe and signed media links.
  * These are exempt from the CSRF header check by design and protected instead by rate limits,
  * signed tokens, a honeypot, a minimum fill time, strict validation and duplicate detection.
  */
@@ -9,13 +9,31 @@ import { z } from 'zod';
 import { db, route, error, hmac, timingSafeEqual, isEmail, audit, security, log } from '../../lib/core.js';
 import { enqueue } from '../../lib/queue.js';
 import { notifyUsers, customerAudience } from '../../lib/notify.js';
-import { readAsset } from '../../lib/assets.js';
+import { readAsset, checkPublicMediaToken } from '../../lib/assets.js';
+import sharp from 'sharp';
 import { env } from '../../lib/env.js';
 import { verifyUnsubscribe, suppress } from '../../lib/unsubscribe.js';
 
 const router = express.Router();
 const logger = log('public');
 const limiter = (n: number, ms: number, k: string) => (env.isTest ? (_r: any, _s: any, nx: any) => nx() : security.requests(n, ms, { keyGenerator: (req: any) => `${k}:${req.ip}`, message: 'Too many requests. Please try again in a few minutes.' }));
+
+/* ---------- Signed media links (Instagram fetches post media from here) ---------- */
+router.get('/media/:token', limiter(300, 60_000, 'media'), route(async (req, res) => {
+  const id = checkPublicMediaToken(req.params.token);
+  if (!id) throw error.notFound('Link expired');
+  const d = await db();
+  const asset = await d.asset.findFirst({ where: { id, deletedAt: null } });
+  if (!asset) throw error.notFound('Not found');
+  let buf = await readAsset(asset.storageKey);
+  let mime = asset.mime;
+  if (mime.startsWith('image/') && mime !== 'image/jpeg') { buf = await sharp(buf).flatten({ background: '#ffffff' }).jpeg({ quality: 92 }).toBuffer(); mime = 'image/jpeg'; }
+  res.setHeader('Content-Type', mime);
+  res.setHeader('Cache-Control', 'private, max-age=600');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Robots-Tag', 'noindex');
+  res.end(buf);
+}));
 
 /* ---------- Enquiry forms ---------- */
 const renderToken = (slug: string, ts = Date.now()) => `${ts}.${hmac(`form:${slug}:${ts}`).slice(0, 32)}`;

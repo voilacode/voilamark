@@ -32,6 +32,11 @@ export const env = {
   get linkedinClientId() { return str('linkedin.client.id'); },
   get linkedinClientSecret() { return str('linkedin.client.secret'); },
   get linkedinRedirectUri() { return str('linkedin.redirect.uri', 'http://localhost:3000/api/connections/linkedin/callback'); },
+  get metaAppId() { return str('meta.app.id'); },
+  get metaAppSecret() { return str('meta.app.secret'); },
+  /** Graph API version; Meta supports each version for about two years. */
+  get metaApiVersion() { return str('meta.api.version', 'v23.0'); },
+  get metaRedirectUri() { return str('meta.redirect.uri', `${this.appBaseUrl}/api/connections/meta/callback`); },
   get systemSmtpUrl() { return str('system.smtp.url'); },
   get systemMailFrom() { return str('system.mail.from'); },
   get pexelsKey() { return str('pexels.api.key'); },

@@ -74,13 +74,13 @@ router.put('/settings/:key(models|pricing|credits)', route(async (req, res) => {
 router.get('/mail-server', route(async (_req, res) => { res.json({ server: await mailServerInfo() }); }));
 
 router.put('/mail-server', route(async (req, res) => {
-  const b = parse(z.object({ host: z.string().trim().min(3).max(200), port: z.number().int().min(1).max(65535), secure: z.boolean(), user: z.string().trim().min(1).max(200), password: z.string().max(500).optional() }), req.body);
+  const b = parse(z.object({ host: z.string().trim().min(3).max(200), port: z.number().int().min(1).max(65535), secure: z.boolean(), user: z.string().trim().min(1).max(200), password: z.string().max(500).optional(), fromEmail: z.union([z.string().trim().email().max(200), z.literal('')]).optional(), domains: z.array(z.string().trim().max(200)).max(50).optional() }), req.body);
   const current = await mailServer();
   const password = b.password || (current && current.host === b.host && current.user === b.user ? current.password : '');
   if (!password) throw error.badRequest('Enter the mail server password');
-  try { await testSmtp({ ...b, password, fromEmail: b.user }); }
+  try { await testSmtp({ host: b.host, port: b.port, secure: b.secure, user: b.user, password, fromEmail: b.fromEmail || b.user }); }
   catch (e: any) { throw error.badRequest(`Connection test failed: ${String(e.message).slice(0, 200)}`); }
-  await saveMailServer({ ...b, password }, { checkedAt: new Date().toISOString(), lastError: null });
+  await saveMailServer({ ...b, fromEmail: b.fromEmail || undefined, password }, { checkedAt: new Date().toISOString(), lastError: null });
   await audit(req, 'admin.mail_server_saved', { entityType: 'setting', meta: { host: b.host, user: b.user } });
   res.json({ server: await mailServerInfo() });
 }));

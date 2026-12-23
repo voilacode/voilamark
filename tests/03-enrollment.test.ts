@@ -82,6 +82,18 @@ describe('Acceptance test 1: enroll a customer, create its login, configure the 
     expect(s.fromEmail).toBe('outreach@sunrise.test');
     expect(s.smtp.host).toBe('smtp.agency.test');
     expect(s.smtp.replyTo).toBe('frontdesk@sunrise.test');
+
+    // With a relay that only sends verified domains (Resend, Mailgun): an unverified customer
+    // domain goes out from the agency address in the customer's name, replies to the customer.
+    await admin.put('/api/admin/mail-server').send({ host: 'smtp.agency.test', port: 465, secure: true, user: 'resend', password: 'relay-key', fromEmail: 'noreply@mail.agency.test', domains: ['mail.agency.test'] });
+    const v = await senderFor(id);
+    expect(v.fromEmail).toBe('noreply@mail.agency.test');
+    expect(v.smtp.fromName).toBe('Sunrise Clinic');
+    expect(v.smtp.replyTo).toBe('frontdesk@sunrise.test');
+    expect((await admin.get(`/api/connections?customerId=${id}`)).body.sendingAs).toMatchObject({ from: 'Sunrise Clinic <noreply@mail.agency.test>', replyTo: 'frontdesk@sunrise.test', viaAgency: true });
+    // Once the customer's domain is verified, their own address is used.
+    await admin.put('/api/admin/mail-server').send({ host: 'smtp.agency.test', port: 465, secure: true, user: 'resend', password: 'relay-key', fromEmail: 'noreply@mail.agency.test', domains: ['mail.agency.test', 'sunrise.test'] });
+    expect((await senderFor(id)).fromEmail).toBe('outreach@sunrise.test');
   });
 
   it('a failing mailbox test is not saved', async () => {

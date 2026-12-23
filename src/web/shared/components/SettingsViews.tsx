@@ -140,6 +140,7 @@ export function IntegrationSettings() {
 }
 
 const MAIL_PRESETS: Array<[string, string, number, boolean]> = [
+  ['Resend', 'smtp.resend.com', 465, true],
   ['Mailgun', 'smtp.mailgun.org', 587, false],
   ['Google Workspace', 'smtp.gmail.com', 465, true],
   ['Microsoft 365', 'smtp.office365.com', 587, false],
@@ -156,11 +157,11 @@ function MailServerCard({ onSaved }: { onSaved: () => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const sv = data?.server;
-  useEffect(() => { if (data) setF({ host: sv?.host ?? '', port: sv?.port ?? 587, secure: sv?.secure ?? false, user: sv?.user ?? '', password: '' }); }, [data]); // eslint-disable-line
+  useEffect(() => { if (data) setF({ host: sv?.host ?? '', port: sv?.port ?? 587, secure: sv?.secure ?? false, user: sv?.user ?? '', password: '', fromEmail: sv?.fromEmail ?? '', domains: (sv?.domains ?? []).join(', ') }); }, [data]); // eslint-disable-line
   if (!f) return null;
   const save = async () => {
     setBusy(true); setErr(null);
-    try { await api.put('/admin/mail-server', { host: f.host, port: Number(f.port), secure: f.secure, user: f.user, ...(f.password ? { password: f.password } : {}) }); toast.success('Mail server saved', 'The connection test passed.'); setF({ ...f, password: '' }); reload(); onSaved(); }
+    try { await api.put('/admin/mail-server', { host: f.host, port: Number(f.port), secure: f.secure, user: f.user, fromEmail: f.fromEmail, domains: String(f.domains).split(/[,\s]+/).filter(Boolean), ...(f.password ? { password: f.password } : {}) }); toast.success('Mail server saved', 'The connection test passed.'); setF({ ...f, password: '' }); reload(); onSaved(); }
     catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   };
   const test = async () => { const r = await api.post('/admin/mail-server/test', {}); if (r.ok) toast.success('Mail server works'); else toast.error('Mail server test failed', r.error); reload(); };
@@ -181,7 +182,11 @@ function MailServerCard({ onSaved }: { onSaved: () => void }) {
           <Field label="Username"><Input value={f.user} onChange={(e) => setF({ ...f, user: e.target.value })} autoComplete="off" placeholder="postmaster@mg.voilacode.com" /></Field>
           <Field label="Password or API key" hint={sv?.source === 'settings' ? 'Leave empty to keep the saved password.' : undefined}><Input type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete="new-password" /></Field>
         </div>
-        <p className="text-[12.5px] text-muted-foreground">Customers' sending domains must be verified on this server (SPF and DKIM), or their emails may be rejected or land in spam. Gmail and Microsoft 365 only send from addresses the account owns.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Default from address" hint="A verified address. Used for notifications, and for customers whose domain is not verified."><Input type="email" value={f.fromEmail} onChange={(e) => setF({ ...f, fromEmail: e.target.value })} placeholder="noreply@mail.voilacode.com" /></Field>
+          <Field label="Verified sending domains" hint="Comma-separated. Customers on these domains send from their own address."><Input value={f.domains} onChange={(e) => setF({ ...f, domains: e.target.value })} placeholder={f.fromEmail.split('@')[1] || 'mail.voilacode.com'} /></Field>
+        </div>
+        <p className="text-[12.5px] text-muted-foreground">A customer whose domain is not listed sends from the default address with their own sender name, and replies go to the customer's email. Gmail and Microsoft 365 only send from addresses the account owns, so a relay such as Resend, Mailgun or SES is the right choice here.</p>
         <div><Button variant="primary" loading={busy} disabled={f.host.length < 3 || !f.user} onClick={save} icon={<KeyRound className="size-4" />}>Test and save</Button></div>
       </div>
     </Card>

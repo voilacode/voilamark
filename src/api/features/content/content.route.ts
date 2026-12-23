@@ -13,6 +13,7 @@ import { requireAuth, staffOnly, actorOf, customerAccess, owned, scopeWhere, typ
 import { enqueue } from '../../lib/queue.js';
 import { assetUrl } from '../../lib/assets.js';
 import { notifyUsers, customerAudience } from '../../lib/notify.js';
+import { isPubliclyReachable } from '../../lib/assets.js';
 import { env } from '../../lib/env.js';
 
 const router = express.Router();
@@ -23,8 +24,26 @@ export const CONTENT_TYPES = ['LINKEDIN_POST', 'CAROUSEL', 'PRODUCT_PROMOTION', 
 /** One publish job per item and scheduled time; rescheduling creates a new job. */
 export const publishJobKey = (id: string, at: Date) => `publish:${id}:${at.getTime()}`;
 
-export const approvalHash = (c: Pick<ContentItem, 'caption' | 'hashtags' | 'mediaAssetIds' | 'headline' | 'ctaUrl'>) =>
-  crypto.createHash('sha256').update(JSON.stringify([c.caption, c.hashtags, c.mediaAssetIds, c.headline ?? '', c.ctaUrl ?? ''])).digest('hex').slice(0, 32);
+export const PLATFORMS = ['LINKEDIN', 'FACEBOOK', 'INSTAGRAM'] as const;
+export type PublishPlatform = typeof PLATFORMS[number];
+export const PLATFORM_NAME: Record<string, string> = { LINKEDIN: 'LinkedIn', FACEBOOK: 'Facebook', INSTAGRAM: 'Instagram' };
+
+/** Binds the approved content. The platform is included (except LinkedIn, so older approvals stay valid). */
+export const approvalHash = (c: Pick<ContentItem, 'caption' | 'hashtags' | 'mediaAssetIds' | 'headline' | 'ctaUrl'> & { platform?: string | null }) =>
+  crypto.createHash('sha256').update(JSON.stringify([c.caption, c.hashtags, c.mediaAssetIds, c.headline ?? '', c.ctaUrl ?? '', ...(c.platform && c.platform !== 'LINKEDIN' ? [c.platform] : [])])).digest('hex').slice(0, 32);
+
+/** Media rules per platform: returns a reason the post cannot be published there, or null. */
+export function mediaProblem(platform: string, media: Array<{ mime: string; meta?: any }>, forPublish = false): string | null {
+  const videos = media.filter((x) => x.mime.startsWith('video/'));
+  const images = media.filter((x) => !x.mime.startsWith('video/') && !x.meta?.poster);
+  const name = PLATFORM_NAME[platform] ?? platform;
+  if (videos.length > 1) return `A ${name} post can carry one video.`;
+  if (videos.length && images.length) return `${name} posts carry either one video or several images, not both.`;
+  if (platform === 'LINKEDIN' && images.length > 9) return 'LinkedIn posts carry up to nine images.';
+  if (images.length > 10) return `${name} posts carry up to ten images.`;
+  if (forPublish && platform === 'INSTAGRAM' && !videos.length && !images.length) return 'Instagram posts need an image or a video.';
+  return null;
+}
 
 async function event(contentId: string, customerId: string, action: string, actorId?: string | null, comment?: string) {
   const d = await db();
@@ -151,7 +170,8 @@ const editSchema = z.object({
   hashtags: z.array(z.string().trim().regex(/^[\p{L}\p{N}_]+$/u, 'Hashtags may use letters, numbers and underscores only').max(60)).max(12).optional(),
   cta: z.string().max(160).nullable().optional(),
   formId: z.string().nullable().optional(),
-  mediaAssetIds: z.array(z.string()).max(9).optional(),
+  mediaAssetIds: z.array(z.string()).max(10).optional(),
+  platform: z.enum(PLATFORMS).optional(),
   designId: z.string().nullable().optional(),
   videoId: z.string().nullable().optional(),
 });
@@ -170,14 +190,14 @@ router.patch('/:id', staffOnly, route(async (req, res) => {
       data.ctaUrl = `${env.appBaseUrl}/f/${f.slug}`;
     } else data.ctaUrl = null;
   }
-  if (body.mediaAssetIds) {
-    const found = await d.asset.findMany({ where: { id: { in: body.mediaAssetIds }, customerId: item.customerId, deletedAt: null }, select: { id: true, mime: true, meta: true } });
-    if (found.length !== new Set(body.mediaAssetIds).size) throw error.badRequest('Media not found in this workspace');
-    const videos = found.filter((x) => x.mime.startsWith('video/'));
-    const images = found.filter((x) => !x.mime.startsWith('video/') && !(x.meta as any)?.poster);
-    if (videos.length > 1) throw error.badRequest('A LinkedIn post can carry one video.');
-    if (videos.length && images.length) throw error.badRequest('LinkedIn posts carry either one video or up to nine images, not both.');
+  if (body.mediaAssetIds || body.platform) {
+    const ids = body.mediaAssetIds ?? item.mediaAssetIds;
+    const found = await d.asset.findMany({ where: { id: { in: ids }, customerId: item.customerId, deletedAt: null }, select: { id: true, mime: true, meta: true } });
+    if (body.mediaAssetIds && found.length !== new Set(body.mediaAssetIds).size) throw error.badRequest('Media not found in this workspace');
+    const problem = mediaProblem(body.platform ?? item.platform, found);
+    if (problem) throw error.badRequest(problem);
   }
+  if (body.platform && body.platform !== item.platform) data.authorUrn = null;
   const next = { ...item, ...data };
   const changedApproved = item.approvedHash && approvalHash(next) !== item.approvedHash;
   if (changedApproved && ['APPROVED', 'SCHEDULED', 'IN_REVIEW'].includes(item.status)) {
@@ -245,12 +265,21 @@ router.post('/:id/schedule', staffOnly, route(async (req, res) => {
   if (!['APPROVED', 'SCHEDULED', 'FAILED'].includes(item.status)) throw error.conflict('Only approved posts can be scheduled.');
   if (!item.approvedHash || item.approvedHash !== approvalHash(item)) throw error.conflict('The approved version has changed. Send it for approval again.');
   const customer = await d.customer.findUniqueOrThrow({ where: { id: item.customerId } });
-  if (!(customer.services as any)?.publishing) throw error.conflict('LinkedIn publishing is not activated for this customer.');
-  const conn = await d.connection.findUnique({ where: { customerId_kind: { customerId: item.customerId, kind: 'LINKEDIN' } } });
-  if (!conn || conn.status !== 'CONNECTED') throw error.conflict('Connect the customer\'s LinkedIn account before scheduling.');
-  const authors = (conn.meta as any)?.authors ?? [];
-  const author = authorUrn ?? item.authorUrn ?? (conn.meta as any)?.defaultAuthor;
-  if (!authors.some((x: any) => x.urn === author)) throw error.badRequest('Choose who the post is published as.');
+  const platform = (item.platform || 'LINKEDIN') as PublishPlatform;
+  const pname = PLATFORM_NAME[platform];
+  if (!(customer.services as any)?.publishing) throw error.conflict('Publishing is not activated for this customer.');
+  const conn = await d.connection.findUnique({ where: { customerId_kind: { customerId: item.customerId, kind: platform } } });
+  if (!conn || conn.status !== 'CONNECTED') throw error.conflict(`Connect the customer's ${platform === 'FACEBOOK' ? 'Facebook Page' : pname + ' account'} before scheduling.`);
+  const cm = (conn.meta ?? {}) as any;
+  const targets: string[] = platform === 'LINKEDIN' ? (cm.authors ?? []).map((x: any) => x.urn) : platform === 'FACEBOOK' ? (cm.pages ?? []).map((x: any) => x.id) : (cm.accounts ?? []).map((x: any) => x.id);
+  const author = authorUrn ?? item.authorUrn ?? (platform === 'LINKEDIN' ? cm.defaultAuthor : platform === 'FACEBOOK' ? cm.defaultPage : cm.defaultAccount);
+  if (!targets.includes(author)) throw error.badRequest(platform === 'LINKEDIN' ? 'Choose who the post is published as.' : platform === 'FACEBOOK' ? 'Choose the Facebook Page to post to.' : 'Choose the Instagram account to post to.');
+  if (platform !== 'LINKEDIN') {
+    const media = item.mediaAssetIds.length ? await d.asset.findMany({ where: { id: { in: item.mediaAssetIds }, deletedAt: null }, select: { mime: true, meta: true } }) : [];
+    const problem = mediaProblem(platform, media, true);
+    if (problem) throw error.conflict(problem);
+    if (platform === 'INSTAGRAM' && env.providerMode !== 'mock' && !isPubliclyReachable()) throw error.conflict('Instagram fetches the image from VoilaMark, so the app must be on a public web address (it is on localhost now). Facebook and LinkedIn work from localhost.');
+  }
   const when = scheduledAt === 'now' ? new Date() : new Date(scheduledAt);
   if (scheduledAt !== 'now' && when.getTime() < Date.now() - 60_000) throw error.badRequest('Choose a time in the future.');
   if (conn.expiresAt && conn.expiresAt < when) throw error.conflict(`The LinkedIn connection expires on ${conn.expiresAt.toDateString()}, before this date. Reconnect it first.`);
@@ -280,12 +309,12 @@ router.post('/:id/unschedule', staffOnly, route(async (req, res) => {
 /** A person confirms what happened to an uncertain publish after checking LinkedIn. */
 router.post('/:id/resolve', staffOnly, route(async (req, res) => {
   const a = actorOf(req);
-  const body = parse(z.object({ outcome: z.enum(['published', 'not_published']), url: z.string().url().regex(/^https:\/\/(www\.)?linkedin\.com\//, 'Paste the LinkedIn post link').optional() }), req.body);
+  const body = parse(z.object({ outcome: z.enum(['published', 'not_published']), url: z.string().url().regex(/^https:\/\/(www\.|m\.)?(linkedin|facebook|instagram)\.com\//, 'Paste the link to the post').optional() }), req.body);
   const d = await db();
   const item = await owned(a, await d.contentItem.findUnique({ where: { id: req.params.id } }));
   if (!['UNCERTAIN', 'FAILED'].includes(item.status)) throw error.conflict('Only failed or uncertain posts need resolving.');
   if (body.outcome === 'published') {
-    if (!body.url) throw error.badRequest('Paste the link to the post on LinkedIn.');
+    if (!body.url) throw error.badRequest('Paste the link to the published post.');
     await d.contentItem.update({ where: { id: item.id }, data: { status: 'PUBLISHED', publishedAt: item.scheduledAt ?? new Date(), externalUrl: body.url, lastError: null } });
   } else {
     // Confirmed not on LinkedIn: back to Approved so it can be rescheduled. The earlier attempt keys are

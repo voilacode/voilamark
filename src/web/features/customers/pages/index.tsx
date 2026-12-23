@@ -2,7 +2,7 @@ import type React from 'react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Mail, Inbox as InboxIcon } from 'lucide-react';
-import { LinkedinIcon as Linkedin } from '../../../shared/ui/platform-icons';
+import { LinkedinIcon as Linkedin, FacebookIcon as Facebook, InstagramIcon as Instagram } from '../../../shared/ui/platform-icons';
 import { AgencyPage } from '../../../shared/layout/AppShell';
 import { PageHeader } from '../../../shared/layout/PageHeader';
 import { useScope, type CustomerLite } from '../../../shared/layout/scope';
@@ -25,7 +25,7 @@ function ConnDots({ c }: { c: CustomerLite }) {
     const st = s(k);
     return <span title={`${label}: ${st ? st.toLowerCase() : 'not connected'}`} className={cx('flex size-6 items-center justify-center rounded-md', st === 'CONNECTED' ? 'bg-success-soft text-success' : st === 'ERROR' || st === 'EXPIRED' ? 'bg-error-soft text-error' : 'bg-muted text-muted-foreground/60')}><Icon className="size-3.5" /></span>;
   };
-  return <span className="flex gap-1">{dot('LINKEDIN', Linkedin, 'LinkedIn')}{dot('SMTP', Mail, 'Sending mailbox')}{dot('IMAP', InboxIcon, 'Reply mailbox')}</span>;
+  return <span className="flex gap-1">{dot('LINKEDIN', Linkedin, 'LinkedIn')}{dot('FACEBOOK', Facebook, 'Facebook')}{dot('INSTAGRAM', Instagram, 'Instagram')}{dot('SMTP', Mail, 'Sender email')}{dot('IMAP', InboxIcon, 'Reply mailbox')}</span>;
 }
 
 function Customers() {
