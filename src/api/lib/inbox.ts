@@ -7,6 +7,7 @@
  *  - Sending a reply records the real SMTP outcome: accepted, failed, or unconfirmed.
  */
 import crypto from 'node:crypto';
+import { senderFor } from './sender.js';
 import { db, decryptSecret, audit } from './core.js';
 import { fetchNewMessages, sendMail, stripQuoted, type InboundMessage } from './providers/mail.js';
 import { suppress } from './unsubscribe.js';
@@ -166,10 +167,7 @@ export async function sendFromMailbox(o: { customerId: string; threadId?: string
   const key = `manual:${o.requestId}`;
   const dupe = await d.emailMessage.findUnique({ where: { idempotencyKey: key } });
   if (dupe) return dupe;
-  const conn = await d.connection.findUnique({ where: { customerId_kind: { customerId: o.customerId, kind: 'SMTP' } } });
-  if (!conn?.secretEnc || conn.status !== 'CONNECTED') throw Object.assign(new Error('The customer\'s sending mailbox is not connected. Ask the Voilacode team to connect it.'), { statusCode: 409 });
-  const smtp = { ...(conn.meta as any), ...decryptSecret<any>(conn.secretEnc, `${o.customerId}:SMTP`) };
-  const fromEmail = smtp.fromEmail || smtp.user;
+  const { smtp, fromEmail } = await senderFor(o.customerId);
   let threadId = o.threadId ?? null;
   if (!threadId) {
     const lead = o.leadId ? await d.lead.findUnique({ where: { id: o.leadId } }) : null;

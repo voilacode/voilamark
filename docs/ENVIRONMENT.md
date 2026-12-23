@@ -37,7 +37,7 @@ The backend reads configuration only through `src/api/lib/env.ts`, using AppKit'
 | `LINKEDIN_REDIRECT_URI` | Must match the app exactly, e.g. `https://app.example.com/api/connections/linkedin/callback`. |
 | `LINKEDIN_API_VERSION` | Optional `YYYYMM` value. Default: two months before today. |
 | `LINKEDIN_ORG_SCOPES` | `true` requests company-page scopes. Needs the Community Management API product. |
-| `SYSTEM_SMTP_URL`, `SYSTEM_MAIL_FROM` | Optional. Sends email copies of notifications and password resets. Without them, notifications are in-app only. |
+| `SYSTEM_SMTP_URL`, `SYSTEM_MAIL_FROM` | Optional fallback for the agency mail server. The normal place to set it is **Settings → Integrations → Agency mail server**, where the password is stored encrypted. One server sends email for every customer (campaigns, replies, notifications and password resets). Each customer only has a sender email. `SYSTEM_MAIL_FROM` is the From address for notifications. |
 | `PEXELS_API_KEY`, `RUNWAY_API_KEY` | Optional adapters. Off until approved. |
 | `FFMPEG_PATH` | Defaults to `ffmpeg`. |
 

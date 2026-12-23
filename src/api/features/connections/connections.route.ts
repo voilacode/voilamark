@@ -11,7 +11,8 @@ import { db, parse, route, error, audit, encryptSecret, decryptSecret, randomTok
 import { requireAuth, actorOf, customerAccess } from '../../lib/auth.js';
 import { env } from '../../lib/env.js';
 import * as li from '../../lib/providers/linkedin.js';
-import { testSmtp, testImap, type SmtpSettings, type ImapSettings } from '../../lib/providers/mail.js';
+import { testSmtp, testImap, type ImapSettings } from '../../lib/providers/mail.js';
+import { senderFor, mailServerInfo } from '../../lib/sender.js';
 
 const router = express.Router();
 
@@ -24,7 +25,7 @@ export async function loadSecret<T>(customerId: string, kind: ConnectionKind): P
   return { conn, secret: decryptSecret<T>(conn.secretEnc, aad(customerId, kind)) };
 }
 
-export const connectionJson = (x: any) => ({ kind: x.kind, status: x.status, account: x.account, label: x.label, scopes: x.scopes, expiresAt: x.expiresAt, lastCheckedAt: x.lastCheckedAt, lastError: x.lastError, meta: { host: x.meta?.host, port: x.meta?.port, secure: x.meta?.secure, fromEmail: x.meta?.fromEmail, fromName: x.meta?.fromName, authors: x.meta?.authors, defaultAuthor: x.meta?.defaultAuthor, mailbox: x.meta?.mailbox, lastSyncAt: x.meta?.lastSyncAt } });
+export const connectionJson = (x: any) => ({ kind: x.kind, status: x.status, account: x.account, label: x.label, scopes: x.scopes, expiresAt: x.expiresAt, lastCheckedAt: x.lastCheckedAt, lastError: x.lastError, meta: { host: x.meta?.host, port: x.meta?.port, secure: x.meta?.secure, fromEmail: x.meta?.fromEmail, fromName: x.meta?.fromName, replyTo: x.meta?.replyTo, shared: x.meta?.shared, authors: x.meta?.authors, defaultAuthor: x.meta?.defaultAuthor, mailbox: x.meta?.mailbox, lastSyncAt: x.meta?.lastSyncAt } });
 
 /* ---------- LinkedIn OAuth callback (no session needed: the single-use state binds it) ---------- */
 router.get('/linkedin/callback', route(async (req, res) => {
@@ -97,13 +98,9 @@ router.put('/linkedin/author', route(async (req, res) => {
 
 const smtpSchema = z.object({
   customerId: z.string(),
-  host: z.string().trim().min(3).max(200),
-  port: z.number().int().min(1).max(65535),
-  secure: z.boolean(),
-  user: z.string().trim().min(1).max(200),
-  password: z.string().max(500).optional(),
-  fromEmail: z.string().trim().email().max(200),
+  fromEmail: z.string().trim().toLowerCase().email().max(200),
   fromName: z.string().trim().max(120).optional(),
+  replyTo: z.union([z.string().trim().toLowerCase().email().max(200), z.literal('')]).optional(),
 });
 const imapSchema = z.object({
   customerId: z.string(),
@@ -115,11 +112,29 @@ const imapSchema = z.object({
   mailbox: z.string().trim().max(120).optional(),
 });
 
-/** Saves mailbox settings only after a successful live connection test. */
-router.put('/:kind(smtp|imap)', route(async (req, res) => {
+/**
+ * Sending identity. Email goes out through the agency mail server (one for everyone); each
+ * customer only has its own from address, from name and optional reply-to.
+ */
+router.put('/smtp', route(async (req, res) => {
+  const a = actorOf(req);
+  const body = parse(smtpSchema, req.body);
+  await customerAccess(a, body.customerId);
+  if (a.role === 'CUSTOMER') throw error.forbidden('Ask your Voilacode team to change the sender email.');
+  const d = await db();
+  const server = await mailServerInfo();
+  const meta = { fromEmail: body.fromEmail, fromName: body.fromName || undefined, replyTo: body.replyTo || undefined, shared: true };
+  const data = { status: (server ? 'CONNECTED' : 'ERROR') as 'CONNECTED' | 'ERROR', account: body.fromEmail, lastCheckedAt: new Date(), lastError: server ? null : 'The agency mail server is not set up yet (Settings → Integrations).', secretEnc: null, meta };
+  const conn = await d.connection.upsert({ where: { customerId_kind: { customerId: body.customerId, kind: 'SMTP' } }, create: { customerId: body.customerId, kind: 'SMTP', ...data }, update: data });
+  await audit(req, 'connection.sender_saved', { customerId: body.customerId, entityType: 'connection', entityId: conn.id, meta: { fromEmail: body.fromEmail } });
+  res.json({ connection: connectionJson(conn) });
+}));
+
+/** Reply mailbox (IMAP): saved only after a successful live connection test. */
+router.put('/:kind(imap)', route(async (req, res) => {
   const a = actorOf(req);
   const kind = req.params.kind.toUpperCase() as 'SMTP' | 'IMAP';
-  const body: any = parse(kind === 'SMTP' ? smtpSchema : imapSchema, req.body);
+  const body: any = parse(imapSchema, req.body);
   await customerAccess(a, body.customerId);
   if (a.role === 'CUSTOMER') throw error.forbidden('Ask your Voilacode team to change mailbox settings.');
   const prev = await loadSecret<any>(body.customerId, kind);
@@ -127,8 +142,7 @@ router.put('/:kind(smtp|imap)', route(async (req, res) => {
   if (!password) throw error.badRequest('Enter the mailbox password or app password');
   const settings = { ...body, password };
   try {
-    if (kind === 'SMTP') await testSmtp(settings as SmtpSettings);
-    else await testImap(settings as ImapSettings);
+    await testImap(settings as ImapSettings);
   } catch (e: any) {
     throw error.badRequest(`Connection test failed: ${String(e.message).slice(0, 200)}`);
   }
@@ -145,12 +159,25 @@ router.post('/:kind(smtp|imap)/test', route(async (req, res) => {
   const kind = req.params.kind.toUpperCase() as 'SMTP' | 'IMAP';
   const { customerId } = parse(z.object({ customerId: z.string() }), req.body);
   await customerAccess(a, customerId);
+  const d = await db();
+  if (kind === 'SMTP') {
+    const conn = await d.connection.findUnique({ where: { customerId_kind: { customerId, kind } } });
+    if (!conn) throw error.badRequest('Add the sender email first');
+    try {
+      const { smtp } = await senderFor(customerId);
+      await testSmtp(smtp);
+      await d.connection.update({ where: { id: conn.id }, data: { status: 'CONNECTED', lastCheckedAt: new Date(), lastError: null } });
+      return res.json({ ok: true });
+    } catch (e: any) {
+      await d.connection.update({ where: { id: conn.id }, data: { status: 'ERROR', lastCheckedAt: new Date(), lastError: String(e.message).slice(0, 300) } });
+      return res.json({ ok: false, error: String(e.message).slice(0, 300) });
+    }
+  }
   const s = await loadSecret<any>(customerId, kind);
   if (!s) throw error.badRequest('This mailbox is not connected');
   const settings = { ...(s.conn.meta as any), ...s.secret };
-  const d = await db();
   try {
-    if (kind === 'SMTP') await testSmtp(settings); else await testImap(settings);
+    await testImap(settings);
     await d.connection.update({ where: { id: s.conn.id }, data: { status: 'CONNECTED', lastCheckedAt: new Date(), lastError: null } });
     res.json({ ok: true });
   } catch (e: any) {

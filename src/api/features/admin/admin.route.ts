@@ -5,7 +5,7 @@
 import express from 'express';
 import { spawnSync } from 'node:child_process';
 import { z } from 'zod';
-import { db, parse, route, audit, monthWindow } from '../../lib/core.js';
+import { db, parse, route, audit, monthWindow, error } from '../../lib/core.js';
 import { requireAuth, adminOnly } from '../../lib/auth.js';
 import { getSetting, setSetting, DEFAULT_SETTINGS } from '../../lib/settings.js';
 import { openaiStatus, availableModels } from '../../lib/providers/openai.js';
@@ -14,6 +14,8 @@ import { geminiStatus } from '../../lib/providers/gemini.js';
 import { linkedinConfigured, orgScopesEnabled, apiVersion } from '../../lib/providers/linkedin.js';
 import { enqueue, cancelJob, retryJob } from '../../lib/queue.js';
 import { env } from '../../lib/env.js';
+import { mailServerInfo, saveMailServer, markMailServer, mailServer } from '../../lib/sender.js';
+import { testSmtp } from '../../lib/providers/mail.js';
 
 const router = express.Router();
 router.use(...requireAuth, adminOnly);
@@ -28,8 +30,8 @@ router.get('/integrations', route(async (_req, res) => {
       { id: 'gemini', name: 'Google Gemini', purpose: 'Alternative AI image generation for posts', ...(await geminiStatus()) },
       { id: 'serper', name: 'Serper', purpose: 'Lead Finder web search', ...(await serperStatus()) },
       { id: 'linkedin', name: 'LinkedIn', purpose: 'OAuth sign-in and publishing (official API)', configured: linkedinConfigured(), approved: linkedinConfigured(), note: `API version ${apiVersion()} · company pages ${orgScopesEnabled() ? 'requested' : 'not requested (needs Community Management API)'}` },
-      { id: 'smtp-imap', name: 'Customer mailboxes', purpose: 'Campaigns, replies and inbox sync', configured: true, approved: true, note: 'Configured per customer in Customers → Accounts' },
-      { id: 'system-mail', name: 'Notification email', purpose: 'Email copies of notifications and password resets', configured: !!env.systemSmtpUrl && !!env.systemMailFrom, approved: true, note: env.systemSmtpUrl ? 'SYSTEM_SMTP_URL set' : 'Not set: notifications are in-app only' },
+      { id: 'mail-server', name: 'Agency mail server (SMTP)', purpose: 'Sends every customer\'s campaign emails and replies, plus notifications and password resets', ...(await (async () => { const m = await mailServerInfo(); return { configured: !!m, approved: !!m, note: m ? `${m.host}:${m.port} as ${m.user}${m.source === 'environment' ? ' (from SYSTEM_SMTP_URL)' : ''}` : 'Not set up: add it below' }; })()) },
+      { id: 'imap', name: 'Customer reply mailboxes (IMAP)', purpose: 'Reads replies into the Inbox', configured: true, approved: true, note: 'Optional, per customer in Customers → Accounts' },
       { id: 'ffmpeg', name: 'FFmpeg', purpose: 'Video rendering', configured: ffmpeg.status === 0, approved: true, note: ffmpeg.status === 0 ? String(ffmpeg.stdout).split('\n')[0] : 'Not installed or FFMPEG_PATH is wrong' },
       { id: 'storage', name: 'Object storage', purpose: 'Logos, images, videos', configured: true, approved: true, note: process.env.CLOUDFLARE_R2_BUCKET ? 'Cloudflare R2' : process.env.AWS_S3_BUCKET ? 'S3' : `Local disk (${process.env.VOILA_STORAGE_DIR ?? './uploads'})` },
       { id: 'pexels', name: 'Pexels stock footage', purpose: 'Stock video (optional)', configured: !!env.pexelsKey, approved: providers.pexels.enabled, note: 'Disabled until a key and budget are approved' },
@@ -66,6 +68,28 @@ router.put('/settings/:key(models|pricing|credits)', route(async (req, res) => {
   await setSetting(key, value as any);
   await audit(req, `admin.${key}_updated`, { meta: value });
   res.json({ [key]: value });
+}));
+
+/* Agency mail server (SMTP): one server for every customer's outgoing email. */
+router.get('/mail-server', route(async (_req, res) => { res.json({ server: await mailServerInfo() }); }));
+
+router.put('/mail-server', route(async (req, res) => {
+  const b = parse(z.object({ host: z.string().trim().min(3).max(200), port: z.number().int().min(1).max(65535), secure: z.boolean(), user: z.string().trim().min(1).max(200), password: z.string().max(500).optional() }), req.body);
+  const current = await mailServer();
+  const password = b.password || (current && current.host === b.host && current.user === b.user ? current.password : '');
+  if (!password) throw error.badRequest('Enter the mail server password');
+  try { await testSmtp({ ...b, password, fromEmail: b.user }); }
+  catch (e: any) { throw error.badRequest(`Connection test failed: ${String(e.message).slice(0, 200)}`); }
+  await saveMailServer({ ...b, password }, { checkedAt: new Date().toISOString(), lastError: null });
+  await audit(req, 'admin.mail_server_saved', { entityType: 'setting', meta: { host: b.host, user: b.user } });
+  res.json({ server: await mailServerInfo() });
+}));
+
+router.post('/mail-server/test', route(async (_req, res) => {
+  const s = await mailServer();
+  if (!s) return res.json({ ok: false, error: 'No mail server is set up' });
+  try { await testSmtp({ ...s, fromEmail: s.user }); await markMailServer({ checkedAt: new Date().toISOString(), lastError: null }); res.json({ ok: true }); }
+  catch (e: any) { const msg = String(e.message).slice(0, 300); await markMailServer({ checkedAt: new Date().toISOString(), lastError: msg }); res.json({ ok: false, error: msg }); }
 }));
 
 router.get('/settings', route(async (_req, res) => {

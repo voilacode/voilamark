@@ -122,6 +122,7 @@ export function IntegrationSettings() {
           </div>
         )}
       </Card>
+      <MailServerCard onSaved={reload} />
       <Card title="All integrations">
         <ul className="divide-y divide-border">
           {data.integrations.map((i: any) => (
@@ -135,6 +136,55 @@ export function IntegrationSettings() {
       </Card>
       {settings && <PricingCard settings={settings} onSaved={reloadSettings} />}
     </div>
+  );
+}
+
+const MAIL_PRESETS: Array<[string, string, number, boolean]> = [
+  ['Mailgun', 'smtp.mailgun.org', 587, false],
+  ['Google Workspace', 'smtp.gmail.com', 465, true],
+  ['Microsoft 365', 'smtp.office365.com', 587, false],
+  ['Zoho', 'smtp.zoho.in', 465, true],
+  ['Amazon SES (Mumbai)', 'email-smtp.ap-south-1.amazonaws.com', 587, false],
+  ['Brevo', 'smtp-relay.brevo.com', 587, false],
+];
+
+/** One SMTP server for the whole agency. Customers only choose the address their emails come from. */
+function MailServerCard({ onSaved }: { onSaved: () => void }) {
+  const { data, reload } = useApi<any>('/admin/mail-server');
+  const toast = useToast();
+  const [f, setF] = useState<any>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const sv = data?.server;
+  useEffect(() => { if (data) setF({ host: sv?.host ?? '', port: sv?.port ?? 587, secure: sv?.secure ?? false, user: sv?.user ?? '', password: '' }); }, [data]); // eslint-disable-line
+  if (!f) return null;
+  const save = async () => {
+    setBusy(true); setErr(null);
+    try { await api.put('/admin/mail-server', { host: f.host, port: Number(f.port), secure: f.secure, user: f.user, ...(f.password ? { password: f.password } : {}) }); toast.success('Mail server saved', 'The connection test passed.'); setF({ ...f, password: '' }); reload(); onSaved(); }
+    catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  };
+  const test = async () => { const r = await api.post('/admin/mail-server/test', {}); if (r.ok) toast.success('Mail server works'); else toast.error('Mail server test failed', r.error); reload(); };
+  return (
+    <Card title="Agency mail server (SMTP)" description="One server sends email for every customer: campaigns, inbox replies, notifications and password resets. Each customer only sets the address their emails come from (Customers → Accounts → Sender email)."
+      action={sv ? <span className="flex items-center gap-2">{sv.lastError ? <Status tone="error">Not working</Status> : <Status tone="success">Connected</Status>}<Button size="sm" onClick={test}>Test</Button></span> : <Status tone="warning">Not set up</Status>}>
+      <div className="flex max-w-[640px] flex-col gap-4">
+        {err && <ErrorNote>{err}</ErrorNote>}
+        {sv?.lastError && <ErrorNote>{sv.lastError}</ErrorNote>}
+        {sv?.source === 'environment' && <Notice tone="info" title="Using SYSTEM_SMTP_URL">The server below comes from the environment. Saving here replaces it.</Notice>}
+        <div className="flex flex-wrap gap-1.5">{MAIL_PRESETS.map(([n, host, port, secure]) => <Button key={n} size="xs" variant="subtle" onClick={() => setF({ ...f, host, port, secure })}>{n}</Button>)}</div>
+        <div className="grid grid-cols-[1fr_96px] gap-3">
+          <Field label="Server"><Input value={f.host} onChange={(e) => setF({ ...f, host: e.target.value })} placeholder="smtp.mailgun.org" /></Field>
+          <Field label="Port"><Input type="number" value={f.port} onChange={(e) => setF({ ...f, port: Number(e.target.value) })} /></Field>
+        </div>
+        <div className="flex items-center gap-2.5"><Toggle checked={f.secure} onChange={(secure) => setF({ ...f, secure })} label="Use SSL/TLS" /><span className="text-[13px]">Use SSL/TLS from the start (port 465). Port 587 upgrades with STARTTLS.</span></div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Username"><Input value={f.user} onChange={(e) => setF({ ...f, user: e.target.value })} autoComplete="off" placeholder="postmaster@mg.voilacode.com" /></Field>
+          <Field label="Password or API key" hint={sv?.source === 'settings' ? 'Leave empty to keep the saved password.' : undefined}><Input type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete="new-password" /></Field>
+        </div>
+        <p className="text-[12.5px] text-muted-foreground">Customers' sending domains must be verified on this server (SPF and DKIM), or their emails may be rejected or land in spam. Gmail and Microsoft 365 only send from addresses the account owns.</p>
+        <div><Button variant="primary" loading={busy} disabled={f.host.length < 3 || !f.user} onClick={save} icon={<KeyRound className="size-4" />}>Test and save</Button></div>
+      </div>
+    </Card>
   );
 }
 

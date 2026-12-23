@@ -81,16 +81,22 @@ export async function approvedPost(customerId: string, title = 'Approved post', 
   return d.contentItem.create({ data: { customerId, type: 'LINKEDIN_POST', title, ...base, ...extra, status: 'APPROVED', approvedAt: new Date(), approvedHash: approvalHash({ ...base, ...extra }) } });
 }
 
+/** Agency mail server (shared) + the customer's sender address + a reply mailbox (IMAP). */
 export async function connectMailboxes(customerId: string) {
   const { encryptSecret } = await import('../src/api/lib/core.js');
+  const { saveMailServer } = await import('../src/api/lib/sender.js');
+  await saveMailServer({ host: 'smtp.agency.test', port: 587, secure: false, user: 'postmaster@agency.test', password: 'agency-pw' }, { checkedAt: new Date().toISOString(), lastError: null });
   const d = await db();
-  for (const kind of ['SMTP', 'IMAP'] as const) {
-    await d.connection.upsert({
-      where: { customerId_kind: { customerId, kind } },
-      create: { customerId, kind, status: 'CONNECTED', account: 'sales@acme.test', secretEnc: encryptSecret({ password: 'pw', user: 'sales@acme.test' }, `${customerId}:${kind}`), meta: { host: `${kind.toLowerCase()}.acme.test`, port: 465, secure: true, user: 'sales@acme.test', fromEmail: 'sales@acme.test', fromName: 'Ravi at Acme' } },
-      update: { status: 'CONNECTED' },
-    });
-  }
+  await d.connection.upsert({
+    where: { customerId_kind: { customerId, kind: 'SMTP' } },
+    create: { customerId, kind: 'SMTP', status: 'CONNECTED', account: 'sales@acme.test', meta: { fromEmail: 'sales@acme.test', fromName: 'Ravi at Acme', shared: true } },
+    update: { status: 'CONNECTED' },
+  });
+  await d.connection.upsert({
+    where: { customerId_kind: { customerId, kind: 'IMAP' } },
+    create: { customerId, kind: 'IMAP', status: 'CONNECTED', account: 'sales@acme.test', secretEnc: encryptSecret({ password: 'pw', user: 'sales@acme.test' }, `${customerId}:IMAP`), meta: { host: 'imap.acme.test', port: 993, secure: true, user: 'sales@acme.test' } },
+    update: { status: 'CONNECTED' },
+  });
 }
 
 export async function verifiedProspect(customerId: string, email: string, extra: any = {}) {

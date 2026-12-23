@@ -8,7 +8,7 @@ import { ImapFlow } from 'imapflow';
 import { simpleParser } from 'mailparser';
 import { env } from '../env.js';
 
-export interface SmtpSettings { host: string; port: number; secure: boolean; user: string; password: string; fromName?: string; fromEmail: string }
+export interface SmtpSettings { host: string; port: number; secure: boolean; user: string; password: string; fromName?: string; fromEmail: string; replyTo?: string }
 export interface ImapSettings { host: string; port: number; secure: boolean; user: string; password: string; mailbox?: string }
 
 export interface SendInput { from: string; to: string; subject: string; text: string; html?: string; messageId: string; inReplyTo?: string | null; references?: string[]; headers?: Record<string, string> }
@@ -44,6 +44,7 @@ export async function sendMail(s: SmtpSettings, m: SendInput): Promise<SendResul
   try {
     const info = await t.sendMail({
       from: s.fromName ? { name: s.fromName, address: s.fromEmail } : s.fromEmail,
+      ...(s.replyTo ? { replyTo: s.replyTo } : {}),
       to: m.to, subject: m.subject, text: m.text, html: m.html, messageId: m.messageId,
       inReplyTo: m.inReplyTo || undefined, references: m.references?.length ? m.references : undefined, headers: m.headers,
     });

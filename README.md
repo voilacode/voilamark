@@ -9,7 +9,7 @@ VoilaMark is the platform Voilacode uses to run marketing and customer acquisiti
 | Create | AI content concepts, image art direction, a layered Konva design editor and FFmpeg video |
 | Publish | Customer approval, then scheduled LinkedIn publishing through the official API |
 | Capture | Branded public enquiry forms that put leads straight into the customer's workspace |
-| Connect | Lead Finder discovery and verification, approved email campaigns from the customer's own mailbox, and an IMAP inbox |
+| Connect | Lead Finder discovery and verification, approved email campaigns sent through one agency mail server from each customer's own address, and an IMAP inbox |
 | Convert | A simple CRM: leads, pipeline, meetings, deals and reports |
 
 ## Stack

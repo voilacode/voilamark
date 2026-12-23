@@ -49,17 +49,39 @@ describe('Acceptance test 1: enroll a customer, create its login, configure the 
     expect(c.body.brand.summary).toBeNull(); // the draft never overwrites the profile on its own
   });
 
-  it('step 4 stores mailbox credentials encrypted and never returns them', async () => {
-    const r = await admin.put('/api/connections/smtp').send({ customerId: id, host: 'smtp.sunrise.test', port: 465, secure: true, user: 'outreach@sunrise.test', password: 'super-secret-pass', fromEmail: 'outreach@sunrise.test', fromName: 'Sunrise' });
-    expect(r.body.message ?? 'ok').toBe('ok');
+  it('step 4: a sender email alone is enough once the agency mail server is set', async () => {
+    const d = await db();
+    await d.appSetting.deleteMany({ where: { key: 'mailServer' } });
+    // Without an agency mail server the sender is saved but marked as unable to send.
+    let r = await admin.put('/api/connections/smtp').send({ customerId: id, fromEmail: 'Outreach@Sunrise.test', fromName: 'Sunrise Clinic' });
     expect(r.status).toBe(200);
-    expect(JSON.stringify(r.body)).not.toContain('super-secret-pass');
-    const row = await (await db()).connection.findFirstOrThrow({ where: { customerId: id, kind: 'SMTP' } });
-    expect(row.secretEnc).toBeTruthy();
-    expect(row.secretEnc).not.toContain('super-secret-pass');
-    const list = await admin.get(`/api/connections?customerId=${id}`);
-    expect(JSON.stringify(list.body)).not.toContain('super-secret-pass');
-    expect(JSON.stringify(list.body)).not.toContain(row.secretEnc!.slice(0, 20));
+    expect(r.body.connection.status).toBe('ERROR');
+    expect(r.body.connection.account).toBe('outreach@sunrise.test');
+
+    // The Super Admin sets the one agency server; its password is encrypted and never returned.
+    const bad = await admin.put('/api/admin/mail-server').send({ host: 'smtp.fail.test', port: 587, secure: false, user: 'postmaster@agency.test', password: 'agency-secret-pass' });
+    expect(bad.status).toBe(400);
+    const ok = await admin.put('/api/admin/mail-server').send({ host: 'smtp.agency.test', port: 587, secure: false, user: 'postmaster@agency.test', password: 'agency-secret-pass' });
+    expect(ok.status).toBe(200);
+    expect(JSON.stringify(ok.body)).not.toContain('agency-secret-pass');
+    const row = await d.appSetting.findUniqueOrThrow({ where: { key: 'mailServer' } });
+    expect(JSON.stringify(row.value)).not.toContain('agency-secret-pass');
+    expect(JSON.stringify((await admin.get('/api/admin/mail-server')).body)).not.toContain('agency-secret-pass');
+    // Employees cannot change it.
+    expect((await (await signIn('emp@t.test')).put('/api/admin/mail-server').send({ host: 'smtp.x.test', port: 587, secure: false, user: 'x', password: 'y' })).status).toBe(403);
+
+    r = await admin.put('/api/connections/smtp').send({ customerId: id, fromEmail: 'outreach@sunrise.test', fromName: 'Sunrise Clinic', replyTo: 'frontdesk@sunrise.test' });
+    expect(r.body.connection.status).toBe('CONNECTED');
+    expect(r.body.connection.meta.replyTo).toBe('frontdesk@sunrise.test');
+    const conn = await d.connection.findFirstOrThrow({ where: { customerId: id, kind: 'SMTP' } });
+    expect(conn.secretEnc).toBeNull();
+    expect((await admin.post('/api/connections/smtp/test').send({ customerId: id })).body.ok).toBe(true);
+
+    const { senderFor } = await import('../src/api/lib/sender.js');
+    const s = await senderFor(id);
+    expect(s.fromEmail).toBe('outreach@sunrise.test');
+    expect(s.smtp.host).toBe('smtp.agency.test');
+    expect(s.smtp.replyTo).toBe('frontdesk@sunrise.test');
   });
 
   it('a failing mailbox test is not saved', async () => {

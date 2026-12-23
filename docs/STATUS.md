@@ -28,10 +28,10 @@ Key:
 | Serper discovery | Mock-tested | Not called live; no live spend approved yet. Rules from the previous app are kept: google.com/goto results dropped, LinkedIn activity-id dates, no date filter on general searches. |
 | Native LinkedIn search | Unavailable | Not offered by LinkedIn to this app. Never simulated; shown as unavailable in Lead Finder. |
 | Licensed business-data provider | Unavailable | Adapter slot documented; needs a contract and key. |
-| SMTP (Nodemailer) | Mock-tested | The connection is tested before saving. Covers sending, bounce on rejection, auth failure pausing the campaign, and uncertain outcomes. Needs a real customer mailbox to verify live. |
+| Agency mail server (SMTP, Nodemailer) | Mock-tested | One shared server for every customer, set in Settings → Integrations and tested before it is saved. Each customer has only a sender email, a sender name and an optional reply-to. Covers sending, bounce on rejection, auth failure pausing the campaign, and uncertain outcomes. Needs the real server details to verify live. |
 | IMAP (ImapFlow + mailparser) | Mock-tested | UID sync, Message-ID dedupe, quoted-text stripping, bounce DSN detection, auto-reply detection. Needs a real mailbox to verify live. |
 | Unsubscribe (RFC 8058 one-click + page) | Mock-tested | Signed tokens; tampering rejected. |
-| System notification email | Unavailable until configured | `SYSTEM_SMTP_URL` is not set, so notifications are in-app only. |
+| System notification email | Unavailable until configured | Uses the agency mail server once it is set; until then notifications are in-app only. |
 | Object storage | **Live-verified** (local disk) | S3 and R2 work through AppKit storage once bucket credentials are set. |
 | Pexels stock footage, Runway generative video | Unavailable | Adapters disabled until a key and budget are approved. |
 | Facebook and Instagram | Unavailable | Shown as Coming Soon, as the brief requires. |
@@ -66,8 +66,8 @@ Key:
    - Products: OpenID Connect and Share on LinkedIn
    - Optional: Community Management API, for company pages and engagement metrics
    - Optional: Lead Sync API, for native lead forms
-3. **SMTP and IMAP details (or app passwords) for each customer mailbox.** Needed for live campaign, reply and inbox verification.
-4. **`SYSTEM_SMTP_URL` and `SYSTEM_MAIL_FROM`.** Needed for notification emails and password-reset emails.
+3. **The agency mail server (for example Mailgun) and a verified sending domain per customer.** Needed for live campaigns, replies, notifications and password resets. Customers' sending domains need SPF and DKIM records on that server.
+4. **IMAP details for each customer mailbox (optional).** Needed only to read replies into the Inbox.
 5. **Production storage bucket (S3, R2 or Wasabi) and a hosting target.** Also a git remote, which is not created yet; this waits for your go-ahead.
 6. **Optional:** Pexels or Runway keys and budgets, and a licensed business-data provider.
 

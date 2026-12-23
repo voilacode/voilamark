@@ -11,6 +11,7 @@
  *    as bounced and the address is suppressed.
  */
 import crypto from 'node:crypto';
+import { senderFor, SenderUnavailable } from '../lib/sender.js';
 import type { Job } from '@prisma/client';
 import { Prisma } from '@prisma/client';
 import { db, decryptSecret, audit } from '../lib/core.js';
@@ -92,15 +93,15 @@ export async function sendCampaignEmail(job: Job) {
     return;
   }
 
-  const smtpConn = await d.connection.findUnique({ where: { customerId_kind: { customerId: c.customerId, kind: 'SMTP' } } });
-  if (!smtpConn?.secretEnc || smtpConn.status !== 'CONNECTED') {
+  let sender;
+  try { sender = await senderFor(c.customerId); } catch (e: any) {
+    if (!(e instanceof SenderUnavailable)) throw e;
     await d.campaign.update({ where: { id: c.id }, data: { status: 'PAUSED' } });
     const { employees } = await customerAudience(c.customerId);
-    await notifyUsers(employees, { customerId: c.customerId, kind: 'CAMPAIGN_PAUSED', title: `Campaign paused: ${c.name}`, body: 'The sending mailbox is not connected.', link: `/campaigns/${c.id}`, email: true });
+    await notifyUsers(employees, { customerId: c.customerId, kind: 'CAMPAIGN_PAUSED', title: `Campaign paused: ${c.name}`, body: e.message, link: `/campaigns/${c.id}`, email: true });
     return;
   }
-  const smtp = { ...(smtpConn.meta as any), ...decryptSecret<any>(smtpConn.secretEnc, `${c.customerId}:SMTP`) };
-  const fromEmail = (smtp.fromEmail || smtp.user) as string;
+  const { smtp, fromEmail } = sender;
 
   // Monthly email allowance (one unit per email; retries reuse the same key).
   let ledger;
@@ -164,10 +165,10 @@ export async function sendCampaignEmail(job: Job) {
       return;
     }
     if (kind === 'auth') {
-      await d.connection.update({ where: { id: smtpConn.id }, data: { status: 'ERROR', lastError: String(e.message).slice(0, 300) } });
+      await d.connection.updateMany({ where: { customerId: c.customerId, kind: 'SMTP' }, data: { status: 'ERROR', lastError: String(e.message).slice(0, 300) } });
       await d.campaign.update({ where: { id: c.id }, data: { status: 'PAUSED' } });
       const { employees } = await customerAudience(c.customerId);
-      await notifyUsers(employees, { customerId: c.customerId, kind: 'CAMPAIGN_PAUSED', title: `Campaign paused: ${c.name}`, body: 'The mailbox rejected the login. Update the SMTP password and resume.', link: `/campaigns/${c.id}`, email: true });
+      await notifyUsers(employees, { customerId: c.customerId, kind: 'CAMPAIGN_PAUSED', title: `Campaign paused: ${c.name}`, body: 'The mail server rejected the login. Update the mail server password in Settings → Integrations and resume.', link: `/campaigns/${c.id}`, email: true });
       return;
     }
     throw e; // temporary problem before sending: retried by the queue

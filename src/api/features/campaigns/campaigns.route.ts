@@ -4,6 +4,7 @@
  * worker sends only those frozen versions, so AI can never change approved content.
  */
 import express from 'express';
+import { senderFor } from '../../lib/sender.js';
 import crypto from 'node:crypto';
 import { z } from 'zod';
 import { db, parse, route, error, audit } from '../../lib/core.js';
@@ -173,7 +174,8 @@ router.post('/:id/approve', route(async (req, res) => {
   if (!recipients.length) throw error.badRequest('Add verified prospects first.');
   if (recipients.some((r) => !(r.drafts as any[]).length)) throw error.badRequest('Prepare and review the emails before approving.');
   const smtp = await d.connection.findUnique({ where: { customerId_kind: { customerId: c.customerId, kind: 'SMTP' } } });
-  if (!smtp || smtp.status !== 'CONNECTED') throw error.conflict('Connect and test the customer\'s sending mailbox (SMTP) first.');
+  try { await senderFor(c.customerId); } catch (e: any) { throw error.conflict(e.message); }
+  void smtp;
   const startAt = c.startAt && c.startAt > new Date() ? c.startAt : new Date();
   const hash = approvalHashOf(c.steps, recipients.map((r) => [r.id, r.drafts]));
   const r = await d.campaign.updateMany({ where: { id: c.id, status: 'DRAFT' }, data: { status: 'RUNNING', approvedAt: new Date(), approvedById: a.id, approvedHash: hash, startAt } });

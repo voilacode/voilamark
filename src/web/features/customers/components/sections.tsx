@@ -296,7 +296,7 @@ export function ConnectionsSection({ detail, onChanged }: { detail: CustomerDeta
   const setAuthor = async (authorUrn: string) => { await api.put('/connections/linkedin/author', { customerId: cid, authorUrn }); reload(); };
 
   return (
-    <SectionCard title="Connected accounts" description="Publishing uses LinkedIn's official API. Email uses the customer's own mailbox.">
+    <SectionCard title="Connected accounts" description="Publishing uses LinkedIn's official API. Email goes out through the agency mail server, from the customer's own email address.">
       <div className="flex flex-col divide-y divide-border rounded-lg border border-border">
         <ConnRow icon={<Linkedin className="size-4" />} iconBg="bg-[#0A66C2]" name="LinkedIn" conn={li}
           detail={li?.status === 'CONNECTED' ? `${li.account} · ${li.meta?.authors?.length ?? 1} author${(li.meta?.authors?.length ?? 1) > 1 ? 's' : ''} · token expires ${fmtDate(li.expiresAt)}` : data?.linkedin && !data.linkedin.configured ? 'LinkedIn app credentials are not configured on the server yet' : 'Publish to a personal profile, and to company pages where LinkedIn grants access'}
@@ -311,9 +311,11 @@ export function ConnectionsSection({ detail, onChanged }: { detail: CustomerDeta
         {(['SMTP', 'IMAP'] as const).map((k) => {
           const c = byKind(k);
           return (
-            <ConnRow key={k} icon={k === 'SMTP' ? <Mail className="size-4" /> : <InboxIcon className="size-4" />} iconBg="bg-[#202A3B]" name={k === 'SMTP' ? 'Sending mailbox (SMTP)' : 'Reply mailbox (IMAP)'} conn={c}
-              detail={c?.status === 'CONNECTED' || c?.status === 'ERROR' ? `${c.account} · ${c.meta?.host}:${c.meta?.port} · checked ${timeAgo(c.lastCheckedAt)}` : k === 'SMTP' ? 'Campaign emails and replies are sent from the customer\'s own mailbox' : 'Replies are read from this mailbox so they appear in the Inbox'}
-              actions={user?.role === 'CUSTOMER' ? null : c && c.status !== 'DISCONNECTED' ? <><Button size="sm" onClick={() => test(k)}>Test</Button><Button size="sm" onClick={() => setMailbox(k)}>Edit</Button><Button size="sm" variant="ghost" onClick={() => disconnect(k)}>Remove</Button></> : <Button size="sm" variant="primary" onClick={() => setMailbox(k)}>Connect</Button>} />
+            <ConnRow key={k} icon={k === 'SMTP' ? <Mail className="size-4" /> : <InboxIcon className="size-4" />} iconBg="bg-[#202A3B]" name={k === 'SMTP' ? 'Sender email' : 'Reply mailbox (IMAP, optional)'} conn={c}
+              detail={k === 'SMTP'
+                ? (c && c.status !== 'DISCONNECTED' ? `${c.meta?.fromName ? `${c.meta.fromName} <${c.account}>` : c.account}${c.meta?.replyTo ? ` · replies to ${c.meta.replyTo}` : ''}${c.meta?.host ? ` · own server ${c.meta.host}` : ' · sent through the agency mail server'}` : 'The address campaign emails and replies are sent from. Sent through the agency mail server.')
+                : (c?.status === 'CONNECTED' || c?.status === 'ERROR' ? `${c.account} · ${c.meta?.host}:${c.meta?.port} · checked ${timeAgo(c.lastCheckedAt)}` : 'Reads replies from the customer\'s mailbox so they appear in the Inbox')}
+              actions={user?.role === 'CUSTOMER' ? null : c && c.status !== 'DISCONNECTED' ? <><Button size="sm" onClick={() => test(k)}>Test</Button><Button size="sm" onClick={() => setMailbox(k)}>Edit</Button><Button size="sm" variant="ghost" onClick={() => disconnect(k)}>Remove</Button></> : <Button size="sm" variant="primary" onClick={() => setMailbox(k)}>{k === 'SMTP' ? 'Add sender email' : 'Connect'}</Button>} />
           );
         })}
       </div>
@@ -327,7 +329,8 @@ export function ConnectionsSection({ detail, onChanged }: { detail: CustomerDeta
           </div>
         ))}
       </div>
-      {mailbox && <MailboxModal kind={mailbox} customerId={cid} existing={byKind(mailbox)} onClose={() => setMailbox(null)} onSaved={() => { setMailbox(null); reload(); onChanged(); toast.success(`${mailbox} connected`, 'The connection test passed.'); }} />}
+      {mailbox === 'SMTP' && <SenderModal customerId={cid} existing={byKind('SMTP')} defaultName={detail.customer.name} onClose={() => setMailbox(null)} onSaved={(c) => { setMailbox(null); reload(); onChanged(); if (c.status === 'ERROR') toast.error('Sender saved, but email cannot go out yet', c.lastError); else toast.success('Sender email saved'); }} />}
+      {mailbox === 'IMAP' && <MailboxModal kind="IMAP" customerId={cid} existing={byKind('IMAP')} onClose={() => setMailbox(null)} onSaved={() => { setMailbox(null); reload(); onChanged(); toast.success('Reply mailbox connected', 'The connection test passed.'); }} />}
     </SectionCard>
   );
 }
@@ -358,6 +361,30 @@ const PRESETS: Record<string, { smtp: [string, number, boolean]; imap: [string, 
   'Microsoft 365': { smtp: ['smtp.office365.com', 587, false], imap: ['outlook.office365.com', 993, true] },
   Zoho: { smtp: ['smtp.zoho.in', 465, true], imap: ['imap.zoho.in', 993, true] },
 };
+
+function SenderModal({ customerId, existing, defaultName, onClose, onSaved }: { customerId: string; existing: any; defaultName: string; onClose: () => void; onSaved: (c: any) => void }) {
+  const m = existing && existing.status !== 'DISCONNECTED' ? existing.meta ?? {} : {};
+  const [f, setF] = useState({ fromEmail: m.fromEmail ?? '', fromName: m.fromName ?? defaultName, replyTo: m.replyTo ?? '' });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const save = async () => {
+    setBusy(true); setErr(null);
+    try { const r = await api.put('/connections/smtp', { customerId, ...f }); onSaved(r.connection); } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  };
+  const domain = f.fromEmail.split('@')[1];
+  return (
+    <Modal open onClose={onClose} width={500} title="Sender email" description="Emails for this customer go out through the agency mail server, from this address."
+      footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy} disabled={!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.fromEmail)} onClick={save}>Save</Button></>}>
+      <div className="flex flex-col gap-4">
+        {err && <ErrorNote>{err}</ErrorNote>}
+        <Field label="Send from (email)"><Input type="email" value={f.fromEmail} onChange={(e) => setF({ ...f, fromEmail: e.target.value })} placeholder="hello@sunriseclinic.in" autoFocus /></Field>
+        <Field label="Sender name" hint="Shown as the sender in the recipient's inbox."><Input value={f.fromName} onChange={(e) => setF({ ...f, fromName: e.target.value })} placeholder="Ravi from Sunrise Clinic" /></Field>
+        <Field label="Replies go to (optional)" hint="Leave empty to receive replies at the send-from address."><Input type="email" value={f.replyTo} onChange={(e) => setF({ ...f, replyTo: e.target.value })} placeholder={f.fromEmail || 'name@company.com'} /></Field>
+        <Notice tone="info" title="Before the first campaign">{domain ? <>Make sure <b>{domain}</b> is verified on the agency mail server (SPF and DKIM records), otherwise emails may land in spam or be rejected.</> : 'The sender\'s domain must be verified on the agency mail server (SPF and DKIM records), otherwise emails may land in spam or be rejected.'}</Notice>
+      </div>
+    </Modal>
+  );
+}
 
 function MailboxModal({ kind, customerId, existing, onClose, onSaved }: { kind: 'SMTP' | 'IMAP'; customerId: string; existing: any; onClose: () => void; onSaved: () => void }) {
   const m = existing?.meta ?? {};
