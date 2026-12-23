@@ -39,7 +39,10 @@ export const metaMock = {
 const mock = () => env.providerMode === 'mock';
 
 export function authorizeUrl(state: string) {
-  const p = new URLSearchParams({ client_id: env.metaAppId || 'mock-app', redirect_uri: env.metaRedirectUri, state, response_type: 'code', scope: META_SCOPES.join(',') });
+  const p = new URLSearchParams({ client_id: env.metaAppId || 'mock-app', redirect_uri: env.metaRedirectUri, state, response_type: 'code' });
+  // Facebook Login for Business: a configuration (created in the Meta dashboard) carries the permissions.
+  if (env.metaConfigId) { p.set('config_id', env.metaConfigId); p.set('override_default_response_type', 'true'); }
+  else p.set('scope', META_SCOPES.join(','));
   return `https://www.facebook.com/${env.metaApiVersion}/dialog/oauth?${p}`;
 }
 

@@ -36,6 +36,8 @@ export const env = {
   get metaAppSecret() { return str('meta.app.secret'); },
   /** Graph API version; Meta supports each version for about two years. */
   get metaApiVersion() { return str('meta.api.version', 'v23.0'); },
+  /** Facebook Login for Business configuration ID (optional): when set, it decides the permissions. */
+  get metaConfigId() { return str('meta.config.id'); },
   get metaRedirectUri() { return str('meta.redirect.uri', `${this.appBaseUrl}/api/connections/meta/callback`); },
   get systemSmtpUrl() { return str('system.smtp.url'); },
   get systemMailFrom() { return str('system.mail.from'); },

@@ -37,6 +37,7 @@ The backend reads configuration only through `src/api/lib/env.ts`, using AppKit'
 | `LINKEDIN_REDIRECT_URI` | Must match the app exactly, e.g. `https://app.example.com/api/connections/linkedin/callback`. |
 | `META_APP_ID`, `META_APP_SECRET` | Meta developer app (Business type) with **Facebook Login for Business**. Needed to connect Facebook Pages and Instagram professional accounts. Permissions: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `business_management`, `instagram_basic`, `instagram_content_publish`. Publishing for customers outside your own business needs Meta App Review. |
 | `META_REDIRECT_URI` | Optional. Defaults to `APP_BASE_URL/api/connections/meta/callback`. Add the same URL under Facebook Login → Valid OAuth Redirect URIs. |
+| `META_CONFIG_ID` | Optional. Facebook Login for Business configuration ID. When set, the sign-in uses it instead of a scope list. |
 | `META_API_VERSION` | Optional. Graph API version, default `v23.0`. |
 | `LINKEDIN_API_VERSION` | Optional `YYYYMM` value. Default: two months before today. |
 | `LINKEDIN_ORG_SCOPES` | `true` requests company-page scopes. Needs the Community Management API product. |
