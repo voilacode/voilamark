@@ -164,12 +164,15 @@ export const ProspectAssessmentSchema = z.object({
   intentScore: z.number().int().min(0).max(100),
   evidenceQuote: str(400),
   reasons: list(5, 240),
+  companySummary: str(300).default(''),
+  companyServices: list(6, 80),
+  companySize: str(120).default(''),
 });
 
 export function prospectPrompt(ctx: string, mode: string, brief: string, item: { title: string; snippet: string; url: string; date?: string | null; pageText?: string }) {
   return {
-    system: `You qualify discovery results for a B2B agency. ${GROUNDING} A search result is not a lead. Decide whether it is a real organisation that fits the customer's target audience, and (for requirement searches) whether it shows a genuine, current need for the customer's services. Sellers, agencies, job postings, freelancers offering services, news articles and directories are NOT buyers. Scores: fitScore = how well the organisation matches the target profile; intentScore = strength of evidence that they need these services now (0 when there is no evidence). evidenceQuote must be copied verbatim from the text given, or empty. Leave personName and personTitle empty unless they are written in the text.`,
-    user: `${ctx}\n\nSearch mode: ${mode}\nWhat the employee is looking for: ${brief}\n\nResult:\nURL: ${item.url}\nTitle: ${item.title}\nSnippet: ${item.snippet}\n${item.date ? `Date: ${item.date}\n` : ''}${item.pageText ? `Page text:\n${item.pageText.slice(0, 5000)}\n` : ''}\nJSON: { isRelevant, companyName, website, industry, location, personName, personTitle, requirement, isBuyer, isVendorOrJobPost, fitScore, intentScore, evidenceQuote, reasons[] }`,
+    system: `You qualify discovery results for a B2B agency. ${GROUNDING} A search result is not a lead. Decide whether it is a real organisation that fits the customer's target audience, and (for requirement searches) whether it shows a genuine, current need for the customer's services. Sellers, agencies, job postings, freelancers offering services, news articles and directories are NOT buyers. Scores: fitScore = how well the organisation matches the target profile; intentScore = strength of evidence that they need these services now (0 when there is no evidence). evidenceQuote must be copied verbatim from the text given, or empty. Leave personName and personTitle empty unless they are written in the text. companySummary = one plain sentence on what the organisation itself does; companyServices = up to 6 services or products it offers, in short words; both only from the text given. companySize = the words in the text that state its size (employees, branches, fleet, locations), copied verbatim. Use an empty string for anything the text does not say; never write "unknown".`,
+    user: `${ctx}\n\nSearch mode: ${mode}\nWhat the employee is looking for: ${brief}\n\nResult:\nURL: ${item.url}\nTitle: ${item.title}\nSnippet: ${item.snippet}\n${item.date ? `Date: ${item.date}\n` : ''}${item.pageText ? `Page text:\n${item.pageText.slice(0, 5000)}\n` : ''}\nJSON: { isRelevant, companyName, website, industry, location, personName, personTitle, requirement, isBuyer, isVendorOrJobPost, fitScore, intentScore, evidenceQuote, reasons[], companySummary, companyServices[], companySize }`,
   };
 }
 
@@ -178,7 +181,7 @@ export const QueryPlanSchema = z.object({ queries: z.array(str(240)).min(1).max(
 export function queryPlanPrompt(ctx: string, mode: string, brief: string, f: { industry?: string; location?: string; businessType?: string; requirement?: string; exclusions?: string[] }, max: number) {
   return {
     system: `You write web search queries (Google syntax) to discover businesses for a B2B agency. GENERAL mode finds organisations that match the audience (their own websites, "about us" pages, business listings). REQUIREMENT mode finds organisations publicly expressing a need (e.g. "looking for", "seeking a vendor", "request for proposal", "need help with"), including public LinkedIn posts via site:linkedin.com/posts. Exclude job boards and directories with -site: operators. Never search for personal data or email addresses.`,
-    user: `${ctx}\n\nMode: ${mode}\nBrief: ${brief}\nIndustry: ${f.industry || 'any'}\nLocation: ${f.location || 'any'}\nBusiness type: ${f.businessType || 'any'}\nRequirement: ${f.requirement || 'from brief'}\nExclude: ${(f.exclusions || []).join(', ') || 'none'}\n\nWrite at most ${max} distinct queries. JSON: { queries: [] }`,
+    user: `${ctx}\n\nMode: ${mode}\nBrief: ${brief}\nIndustry: ${f.industry || 'any'}\nLocation: ${f.location || 'any'}\nBusiness type: ${f.businessType || 'any'}\nRequirement: ${f.requirement || 'from brief'}\nExclude: ${(f.exclusions || []).join(', ') || 'none'}\n\nWrite at most ${max} distinct queries, each at most 200 characters including operators. JSON: { queries: [] }`,
   };
 }
 

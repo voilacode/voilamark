@@ -85,7 +85,7 @@ async function rawFetch(url: string, timeoutMs: number, redirects = 3): Promise<
 /** Test mode only: canned pages keyed by URL (with or without a trailing slash). */
 export const webMock = { pages: {} as Record<string, string>, reset() { this.pages = {}; } };
 
-export interface PageText { url: string; title: string; description: string; text: string; links: string[]; emails: string[]; phones: string[] }
+export interface PageText { url: string; title: string; description: string; text: string; links: string[]; emails: string[]; phones: string[]; linkedin: string[] }
 
 /** Fetch one page after the robots.txt check; returns readable text and same-site links. */
 export async function fetchPage(url: string): Promise<PageText> {
@@ -114,9 +114,13 @@ export function extract(html: string, baseUrl: string): PageText {
     .replace(/<svg[\s\S]*?<\/svg>/gi, ' ').replace(/<(br|p|div|li|h[1-6]|section|tr)[^>]*>/gi, '\n').replace(/<[^>]+>/g, ' ');
   const text = decode(body).replace(/[ \t\u00a0]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim().slice(0, 20_000);
   const emailsInText = [...text.matchAll(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)].map((m) => m[0].toLowerCase());
-  const phones = [...text.matchAll(/(?:\+?\d[\d\s().-]{8,}\d)/g)].map((m) => m[0].trim()).filter((p) => p.replace(/\D/g, '').length >= 10).slice(0, 5);
+  // Numbers the site marks as callable come first; they are the most reliable.
+  const telLinks = [...html.matchAll(/href=["']tel:([^"'?]+)/gi)].map((m) => { try { return decodeURIComponent(m[1]).trim(); } catch { return m[1].trim(); } });
+  const phones = [...telLinks, ...text.matchAll(/(?:\+?\d[\d\s().-]{8,}\d)/g)].map((m) => typeof m === 'string' ? m : m[0].trim()).filter((p) => p.replace(/\D/g, '').length >= 10).slice(0, 8);
   const emails = [...new Set([...emailsFromLinks, ...emailsInText])].filter((e) => !/\.(png|jpe?g|gif|webp|svg)$/.test(e) && !e.includes('example.')).slice(0, 10);
-  return { url: baseUrl, title, description, text, links: [...new Set(links)].slice(0, 200), emails, phones: [...new Set(phones)] };
+  // Profile and company links the site itself shows. They are recorded, never opened.
+  const linkedin = [...new Set([...html.matchAll(/href=["'](https?:\/\/(?:[a-z]+\.)?linkedin\.com\/(?:in|company)\/[^"'?#]+)/gi)].map((m) => m[1]))].slice(0, 10);
+  return { url: baseUrl, title, description, text, links: [...new Set(links)].slice(0, 200), emails, phones: [...new Set(phones)], linkedin };
 }
 
 function decode(s: string) {

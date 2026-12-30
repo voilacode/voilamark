@@ -289,11 +289,11 @@ export function Segmented<T extends string>({ value, onChange, items, size = 'sm
 }
 
 /** Score meter for 0–100 values (fit, intent, confidence). */
-export function Meter({ value, label }: { value: number | null | undefined; label?: string }) {
+export function Meter({ value, label, noTitle }: { value: number | null | undefined; label?: string; noTitle?: boolean }) {
   if (value == null) return <span className="text-[12.5px] text-muted-foreground">—</span>;
   const tone = value >= 70 ? 'bg-success' : value >= 45 ? 'bg-warning' : 'bg-muted-foreground/50';
   return (
-    <span className="inline-flex items-center gap-2" title={label ? `${label}: ${value}/100` : `${value}/100`}>
+    <span className="inline-flex items-center gap-2" title={noTitle ? undefined : label ? `${label}: ${value}/100` : `${value}/100`}>
       <span className="h-1.5 w-12 overflow-hidden rounded-full bg-muted"><span className={cx('block h-full rounded-full', tone)} style={{ width: `${Math.max(4, value)}%` }} /></span>
       <span className="text-[12.5px] font-semibold tabular">{value}</span>
     </span>

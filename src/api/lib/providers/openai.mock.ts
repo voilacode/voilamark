@@ -59,6 +59,7 @@ export function mockJson(purpose: string, user: string): unknown {
         isRelevant: !vendor, companyName: company, website: url ? new URL(url).origin : '', industry: '', location: '', personName: '', personTitle: '',
         requirement: need ? snippet.slice(0, 200) : '', isBuyer: !vendor, isVendorOrJobPost: vendor,
         fitScore: vendor ? 10 : 72, intentScore: need && !vendor ? 75 : 10, evidenceQuote: need ? snippet.slice(0, 200) : '', reasons: ['Test mode heuristic'],
+        companySummary: `${company} (test mode summary)`, companyServices: ['Test service'], companySize: user.match(/\d+ (?:employees|branches)/i)?.[0] ?? '',
       };
     }
     case 'DISCOVERY_QUERIES': {

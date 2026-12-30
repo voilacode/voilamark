@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { Globe2, ThumbsUp, MessageCircle, Share2, Heart, Send, Bookmark, MoreHorizontal, Play, ImageOff } from 'lucide-react';
 import { Avatar, cx } from './core';
+import { renderCaption } from './LinkedInPreview';
 
 interface P { author: string; avatarUrl?: string | null; caption: string; hashtags?: string[]; mediaUrl?: string | null; mediaKind?: 'image' | 'video'; mediaCount?: number; mediaPlaceholder?: string }
 
@@ -35,7 +36,7 @@ export function FacebookPreview({ author, avatarUrl, caption, hashtags, mediaUrl
         <MoreHorizontal className="size-4 text-muted-foreground" />
       </header>
       <div className="whitespace-pre-wrap break-words px-3 pb-3 pt-2 leading-[1.4]">
-        {open || !long ? full : full.slice(0, 260)}
+        {open || !long ? renderCaption(full) : renderCaption(full.slice(0, 260), true, /\S/.test(full[260] ?? ''))}
         {long && !open && <button onClick={() => setOpen(true)} className="font-semibold text-muted-foreground hover:underline">… See more</button>}
       </div>
       <Media url={mediaUrl} kind={mediaKind} placeholder={mediaPlaceholder} count={mediaCount} />

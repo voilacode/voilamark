@@ -18,6 +18,7 @@ import { PageSkeleton } from '../../../../shared/ui/skeleton';
 import { useToast } from '../../../../shared/ui/toast';
 import { fmtDate, timeAgo, toLocalInput } from '../../../../shared/lib/format';
 import { STATUS_UI } from '../../components/status';
+import { isLocalUrl, renameCta, withCtaLink, withoutCtaLink } from '../../components/cta';
 import { ImageStudio } from '../../components/ImageStudio';
 
 export default function PostStudioPage() {
@@ -98,11 +99,12 @@ function PostStudio() {
     try { if (dirty && !(await save(true))) return; await api.post(`/content/${item.id}/${path}`, body); if (msg) toast.success(msg); reload(); return true; }
     catch (e: any) { setErr(e.message); toast.error('Not done', e.message); return false; }
   };
-  const insertLink = () => {
-    const form = forms?.forms?.find((x: any) => x.id === f.formId);
-    if (!form) return;
-    const line = `${f.cta || 'Enquire here'}: ${form.url}`;
-    if (!f.caption.includes(form.url)) setF({ ...f, caption: `${f.caption.trim()}\n\n${line}` });
+  const form = forms?.forms?.find((x: any) => x.id === f.formId);
+  const insertLink = () => { if (form) setF({ ...f, caption: withCtaLink(f.caption, f.cta, form.url) }); };
+  /** Choosing a form links the call to action to it; choosing none takes the link out. */
+  const chooseForm = (formId: string) => {
+    const next = forms?.forms?.find((x: any) => x.id === formId);
+    setF({ ...f, formId, caption: next ? withCtaLink(f.caption, f.cta, next.url, form?.url) : form ? withoutCtaLink(f.caption, form.url) : f.caption });
   };
   /** Media made outside VoilaMark: one video replaces everything; images are added (up to nine). */
   const uploadOwn = async (files: File[]) => {
@@ -189,11 +191,11 @@ function PostStudio() {
               <Field label="Hashtags" hint="Three to five relevant tags work best."><TagInput value={f.hashtags} onChange={(hashtags) => setF({ ...f, hashtags: hashtags.map((h) => h.replace(/^#/, '').replace(/\s+/g, '')) })} max={12} hashtags placeholder="#Hyderabad, #Hospitals, #Doctors" /></Field>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Headline on the image"><Input value={f.headline} disabled={!editable} onChange={(e) => setF({ ...f, headline: e.target.value })} /></Field>
-                <Field label="Call to action"><Input value={f.cta} disabled={!editable} onChange={(e) => setF({ ...f, cta: e.target.value })} /></Field>
+                <Field label="Call to action"><Input value={f.cta} disabled={!editable} onChange={(e) => setF({ ...f, cta: e.target.value, caption: form ? renameCta(f.caption, f.cta, e.target.value, form.url) : f.caption })} /></Field>
               </div>
               <Field label="Enquiry form" hint={f.formId ? 'Visitors who use this link land on the customer’s branded form; their enquiry goes straight to the customer’s Leads.' : 'Attach a form to capture enquiries from this post.'}
-                aside={f.formId && <button onClick={insertLink} className="text-[12.5px] font-semibold text-primary hover:underline">Insert link in caption</button>}>
-                <Select value={f.formId} disabled={!editable} onChange={(e) => setF({ ...f, formId: e.target.value })}>
+                aside={form && editable && !f.caption.includes(form.url) && <button onClick={insertLink} className="text-[12.5px] font-semibold text-primary hover:underline">Insert link in caption</button>}>
+                <Select value={f.formId} disabled={!editable} onChange={(e) => chooseForm(e.target.value)}>
                   <option value="">No form</option>
                   {forms?.forms?.map((x: any) => <option key={x.id} value={x.id}>{x.name}{x.isActive ? '' : ' (inactive)'}</option>)}
                 </Select>
@@ -239,10 +241,17 @@ function PostStudio() {
             <div className="mb-2 flex items-center justify-between"><p className="t-label">Preview</p><Segmented size="xs" value={device} onChange={setDevice} items={[{ value: 'desktop', label: <Monitor className="size-3.5" />, title: 'Desktop' }, { value: 'mobile', label: <Smartphone className="size-3.5" />, title: 'Mobile' }]} /></div>
             <div className={cx('mx-auto', device === 'mobile' ? 'max-w-[360px]' : 'max-w-[555px]')}>
               {platform === 'LINKEDIN' && <LinkedInPreview author={author?.name ?? cust?.customer?.name ?? ''} authorSub={author?.sub ?? cust?.customer?.industry} avatarUrl={cust?.brand?.logoUrl} caption={f.caption} hashtags={f.hashtags}
-                mediaUrl={(video ?? images[0])?.url} mediaKind={video ? 'video' : 'image'} mediaPlaceholder={!item.media.length ? (data.concept?.visual ? `Visual direction: ${data.concept.visual.subject}` : 'No media attached') : undefined} linkUrl={item.ctaUrl} />}
+                mediaUrl={(video ?? images[0])?.url} mediaKind={video ? 'video' : 'image'} mediaPlaceholder={!item.media.length ? (data.concept?.visual ? `Visual direction: ${data.concept.visual.subject}` : 'No media attached') : undefined} />}
               {platform === 'FACEBOOK' && <FacebookPreview author={author?.name ?? cust?.customer?.name ?? ''} avatarUrl={author?.picture ?? cust?.brand?.logoUrl} caption={f.caption} hashtags={f.hashtags} mediaUrl={(video ?? images[0])?.url} mediaKind={video ? 'video' : 'image'} mediaCount={video ? 1 : images.length} />}
               {platform === 'INSTAGRAM' && <InstagramPreview author={author?.name ?? cust?.customer?.name ?? ''} avatarUrl={author?.picture ?? cust?.brand?.logoUrl} caption={f.caption} hashtags={f.hashtags} mediaUrl={(video ?? images[0])?.url} mediaKind={video ? 'video' : 'image'} mediaCount={video ? 1 : images.length} />}
             </div>
+            {form && f.caption.includes(form.url) ? (
+              <div className="mt-3 rounded-md border border-border bg-card px-3 py-2.5 text-[13px]">
+                <p className="text-[12px] text-muted-foreground">Call to action</p>
+                <a href={form.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">{f.cta || 'Enquire here'}<ExternalLink className="size-3.5" /></a>
+                {isLocalUrl(form.url) && <p className="mt-1 text-[12.5px] text-warning">This link opens only on this computer. Publish the post after VoilaMark is on a public address.</p>}
+              </div>
+            ) : editable && f.cta && <p className="mt-3 text-[12.5px] text-muted-foreground">“{f.cta}” has no link. Choose an enquiry form to add one.</p>}
           </div>
           <section className="surface">
             <h3 className="border-b border-border px-4 py-3 t-section">History</h3>

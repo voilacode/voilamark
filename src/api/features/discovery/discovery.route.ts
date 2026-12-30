@@ -120,9 +120,31 @@ router.post('/prospects/:id/reverify', route(async (req, res) => {
   const p = await owned(a, await d.prospect.findUnique({ where: { id: req.params.id } }));
   const r = await d.discoveryResult.findFirst({ where: { prospectId: p.id }, orderBy: { createdAt: 'desc' } });
   if (!r) throw error.badRequest('No source result to verify again.');
+  const run = String(Date.now()); // a new run is a new AI call; the first one is already settled
   await d.discoveryResult.update({ where: { id: r.id }, data: { prospectId: null } });
-  await enqueue({ type: 'prospect.verify', customerId: p.customerId, payload: { resultId: r.id }, dedupeKey: `verify:${r.id}:${Date.now()}`, maxAttempts: 2 });
+  await enqueue({ type: 'prospect.verify', customerId: p.customerId, payload: { resultId: r.id, run }, dedupeKey: `verify:${r.id}:${run}`, maxAttempts: 2 });
   res.status(202).json({ ok: true });
+}));
+
+/** Find founders and decision makers for chosen leads: one search each, only when a person asks. */
+router.post('/prospects/find-people', route(async (req, res) => {
+  const a = actorOf(req);
+  const { ids } = parse(z.object({ ids: z.array(z.string()).min(1).max(10) }), req.body);
+  const d = await db();
+  let started = 0;
+  for (const id of new Set(ids)) {
+    const p = await owned(a, await d.prospect.findUnique({ where: { id } }));
+    const v = (p.verification as any) ?? {};
+    const waiting = v.people?.status === 'SEARCHING' && Date.now() - Date.parse(v.people.requestedAt) < 5 * 60_000;
+    if (!p.companyName || waiting || p.status === 'SUPPRESSED') continue;
+    const run = String(Date.now());
+    await d.prospect.update({ where: { id: p.id }, data: { verification: { ...v, people: { items: [], ...v.people, status: 'SEARCHING', error: null, requestedAt: new Date().toISOString() } } } });
+    await enqueue({ type: 'prospect.people', customerId: p.customerId, payload: { prospectId: p.id, run, userId: a.id }, dedupeKey: `people:${p.id}:${run}`, maxAttempts: 2 });
+    await audit(req, 'prospect.people_requested', { customerId: p.customerId, entityType: 'prospect', entityId: p.id });
+    started++;
+  }
+  if (!started) throw error.badRequest('These leads have no company name, or are already being searched.');
+  res.status(202).json({ started });
 }));
 
 /* ---------- Schedules: created by staff, enabled only after Super Admin approval ---------- */

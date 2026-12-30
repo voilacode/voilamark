@@ -19,6 +19,14 @@ export class ProviderUnavailable extends Error {
   constructor(message: string) { super(message); this.name = 'ProviderUnavailable'; }
 }
 
+/** An empty OpenAI balance will not fix itself on a retry, so it is reported like any other unavailable provider. */
+export function asUnavailable(e: any): never {
+  if (e?.status === 429 && (/insufficient_quota|billing/.test(String(e.code ?? e.type ?? '')) || /no credits|exceeded your current quota|billing/i.test(String(e.message)))) {
+    throw new ProviderUnavailable('OpenAI has no credits left. Add credits on the OpenAI billing page.');
+  }
+  throw e;
+}
+
 let client: OpenAI | null = null;
 function openai() {
   if (!env.openaiKey) throw new ProviderUnavailable('OpenAI is not configured (OPENAI_API_KEY is missing).');
@@ -86,7 +94,7 @@ export async function generateJson<S extends ZodTypeAny>(c: JsonCall<S>): Promis
           { role: 'system', content: `${c.system}\nRespond with a single JSON object only.${attempt ? `\nYour previous answer was invalid: ${lastErr}. Fix it.` : ''}` },
           { role: 'user', content: c.user },
         ],
-      } as any);
+      } as any).catch(asUnavailable);
       const u = res.usage;
       const cost = u ? ((u.prompt_tokens * pricing.inputPerMTok + u.completion_tokens * pricing.outputPerMTok) / 1e6) * 1e6 : 0;
       await recordCall(ledgerId, { costMicroUsd: cost, inputTokens: u?.prompt_tokens, outputTokens: u?.completion_tokens, model: res.model });
@@ -121,8 +129,8 @@ export async function generateImage(o: {
     }
     const common: any = { model, prompt: o.prompt, size: o.size, quality: o.quality, n: 1 };
     const res = o.reference
-      ? await openai().images.edit({ ...common, image: await OpenAI.toFile(o.reference.buffer, 'reference.png', { type: o.reference.mime }) })
-      : await openai().images.generate(common);
+      ? await openai().images.edit({ ...common, image: await OpenAI.toFile(o.reference.buffer, 'reference.png', { type: o.reference.mime }) }).catch(asUnavailable)
+      : await openai().images.generate(common).catch(asUnavailable);
     await recordCall(ledgerId, { costMicroUsd: pricing[o.quality] * 1e6, model });
     const b64 = res.data?.[0]?.b64_json;
     if (!b64) throw new Error('The image provider returned no image.');

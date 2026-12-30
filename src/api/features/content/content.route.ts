@@ -244,6 +244,28 @@ async function decide(a: Actor, req: express.Request, id: string, approve: boole
   await notifyUsers([...employees, item.createdById ?? ''], { customerId: item.customerId, kind: approve ? 'CONTENT_APPROVED' : 'CHANGES_REQUESTED', title: approve ? `Approved: ${item.title}` : `Changes requested: ${item.title}`, body: comment, link: `/marketing?customer=${item.customerId}&item=${item.id}` });
 }
 
+/** A customer approves several posts at once. Each is approved on its own, and only the version they were shown. */
+router.post('/approve-selected', route(async (req, res) => {
+  const a = actorOf(req);
+  if (a.role !== 'CUSTOMER') throw error.forbidden('Approval comes from the customer.');
+  const { items } = parse(z.object({ items: z.array(z.object({ id: z.string(), updatedAt: z.string().datetime() })).min(1).max(100) }), req.body);
+  const d = await db();
+  const approved: string[] = [];
+  const failed: Array<{ id: string; reason: string }> = [];
+  for (const it of new Map(items.map((x) => [x.id, x])).values()) {
+    try {
+      const item = await owned(a, await d.contentItem.findUnique({ where: { id: it.id } }));
+      if (item.updatedAt.getTime() !== new Date(it.updatedAt).getTime()) throw error.conflict('This post changed; review it again.');
+      await decide(a, req, it.id, true);
+      approved.push(it.id);
+    } catch (e: any) {
+      if (!e?.statusCode || e.statusCode >= 500) throw e;
+      failed.push({ id: it.id, reason: e.message });
+    }
+  }
+  res.json({ approved, failed });
+}));
+
 router.post('/:id/approve', route(async (req, res) => {
   const { comment } = parse(z.object({ comment: z.string().max(1000).optional() }), req.body);
   await decide(actorOf(req), req, req.params.id, true, comment);
