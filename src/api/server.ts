@@ -16,12 +16,17 @@ process.on('uncaughtException', (e) => {
 import { createApp } from './app.js';
 import { assertStartupConfig, env } from './lib/env.js';
 import { log } from './lib/core.js';
+import { runWorker } from './jobs/runner.js';
 
 assertStartupConfig();
 const logger = log('server');
 const app = await createApp();
 const server = app.listen(env.port, () => logger.info(`VoilaMark API listening on :${env.port}`));
+// One-process hosting: the worker shares this process. Jobs are claimed with row locks, so a
+// separate worker process running as well never runs a job twice.
+const stopWorker = env.embeddedWorker ? runWorker() : null;
+if (stopWorker) logger.info('Background worker running in the API process');
 
-const shutdown = () => { server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 8000).unref(); };
+const shutdown = async () => { setTimeout(() => process.exit(0), 8000).unref(); if (stopWorker) await stopWorker(); server.close(() => process.exit(0)); };
 process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);

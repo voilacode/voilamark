@@ -15,7 +15,7 @@
     "build": "npm run build:web && npm run build:api",
     "build:web": "vite build",
     "build:api": "tsc -p tsconfig.api.json",
-    "start": "node dist/api/server.js",
+    "start": "prisma migrate deploy && node dist/api/server.js",
     "start:api": "node dist/api/server.js",
     "start:worker": "node dist/api/worker.js",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.api.json",

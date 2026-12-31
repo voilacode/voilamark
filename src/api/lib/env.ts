@@ -16,7 +16,10 @@ export const env = {
   get nodeEnv() { return str('app.environment', 'development'); },
   get isProd() { return this.nodeEnv === 'production'; },
   get isTest() { return this.nodeEnv === 'test'; },
-  get port() { return Number(str('vm.api.port', '3020')); },
+  /** VM_API_PORT in local development; hosts such as Bloomneo pass PORT. */
+  get port() { return Number(str('vm.api.port') || process.env.PORT || '3020'); },
+  /** Run the job worker inside the API process (default in production, where only one process is started). */
+  get embeddedWorker() { const v = str('vm.embedded.worker'); return v ? v === 'true' : this.isProd; },
   get appBaseUrl() { return str('app.base.url', 'http://localhost:5173').replace(/\/$/, ''); },
   get publicApiUrl() { return str('public.api.url', 'http://localhost:3000').replace(/\/$/, ''); },
   get hashSecret() { return str('vm.hash.secret'); },
