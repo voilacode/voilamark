@@ -10,6 +10,7 @@ import { useApi } from '../../../shared/lib/useApi';
 import { Button, Field, Input, Select, Textarea, TagInput, ErrorNote, Notice, Segmented, cx } from '../../../shared/ui/core';
 import { LinkedInPreview } from '../../../shared/ui/LinkedInPreview';
 import { Skeleton } from '../../../shared/ui/skeleton';
+import { withCtaLink } from './cta';
 import type { CustomerLite } from '../../../shared/layout/scope';
 
 export const FORMATS = [
@@ -39,6 +40,11 @@ export function CreatePanel({ customer, onClose }: { customer: CustomerLite; onC
   const [err, setErr] = useState<string | null>(null);
   const { data: forms } = useApi<any>(`/forms?customerId=${customer.id}`);
   const { data: gen, reload } = useApi<any>(genId ? `/content/generations/${genId}` : null);
+  const activeForms: any[] = forms?.forms?.filter((f: any) => f.isActive) ?? [];
+  const form = activeForms.find((f) => f.id === formId);
+  const linked = (caption: string, words = cta) => (form ? withCtaLink(caption, words, form.url) : caption);
+  // Start with a form chosen, so the call to action has somewhere to go.
+  useEffect(() => { const first = forms?.forms?.find((f: any) => f.isActive); if (first) setFormId((v) => v || first.id); }, [forms]);
   const g = gen?.generation;
   const pending = g && ['QUEUED', 'RUNNING'].includes(g.status);
   useEffect(() => { if (!pending) return; const t = setInterval(reload, 1500); return () => clearInterval(t); }, [pending, reload]);
@@ -66,9 +72,7 @@ export function CreatePanel({ customer, onClose }: { customer: CustomerLite; onC
   const createManual = async () => {
     setBusy(true); setErr(null);
     try {
-      const form = forms?.forms?.find((f: any) => f.id === formId);
-      let caption = manual.caption.trim();
-      if (form && !caption.includes(form.url)) caption = `${caption}\n\n${cta || 'Enquire here'}: ${form.url}`;
+      const caption = linked(manual.caption.trim());
       const r = await api.post('/content', { customerId: customer.id, type, title: manual.title.trim() || caption.split('\n')[0].slice(0, 80) || 'Untitled post', caption });
       await api.patch(`/content/${r.content.id}`, { hashtags: manual.hashtags, cta: cta || null, formId: formId || null });
       navigate(`/marketing/post/${r.content.id}?customer=${customer.id}`);
@@ -79,6 +83,9 @@ export function CreatePanel({ customer, onClose }: { customer: CustomerLite; onC
     setBusy(true);
     try {
       const r = await api.post('/content/from-concept', { generationId: genId, index });
+      const made = r.content;
+      const caption = linked(made.caption, made.cta || cta);
+      if (caption !== made.caption || (form && made.formId !== form.id)) await api.patch(`/content/${made.id}`, { caption, formId: formId || null });
       navigate(`/marketing/post/${r.content.id}?customer=${customer.id}`);
     } catch (e: any) { setErr(e.message); setBusy(false); }
   };
@@ -119,13 +126,13 @@ export function CreatePanel({ customer, onClose }: { customer: CustomerLite; onC
               </Field>
               <Field label="Hashtags"><TagInput value={manual.hashtags} onChange={(hashtags) => setManual({ ...manual, hashtags: hashtags.map((h) => h.replace(/^#/, '').replace(/\s+/g, '')) })} max={12} hashtags placeholder="#Hyderabad, #Hospitals, #Doctors" /></Field>
               <Field label="Call to action"><Input value={cta} onChange={(e) => setCta(e.target.value)} /></Field>
-              <Field label="Enquiry form" hint="The form link is added to the end of the post.">
+              <Field label="Enquiry form" hint={activeForms.length ? 'The call to action links to this form.' : 'No form yet. Create one in the Enquiry forms tab to get a link.'}>
                 <Select value={formId} onChange={(e) => setFormId(e.target.value)}>
                   <option value="">No form</option>
-                  {forms?.forms?.filter((f: any) => f.isActive).map((f: any) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                  {activeForms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
                 </Select>
               </Field>
-              <Button variant="primary" loading={busy} disabled={manual.caption.trim().length < 2 || manual.caption.length > 3000} onClick={createManual} icon={<PenLine className="size-4" />}>Create post</Button>
+              <Button variant="primary" loading={busy} disabled={manual.caption.trim().length < 2 || linked(manual.caption.trim()).length > 3000} onClick={createManual} icon={<PenLine className="size-4" />}>Create post</Button>
               <p className="text-[12.5px] text-muted-foreground">Next you can add images or a video, then send it for approval.</p>
             </>
           ) : (<>
@@ -135,10 +142,10 @@ export function CreatePanel({ customer, onClose }: { customer: CustomerLite; onC
           {type !== 'VIDEO' && type !== 'CUSTOM' && (
             <>
               <Field label="Call to action"><Input value={cta} onChange={(e) => setCta(e.target.value)} /></Field>
-              <Field label="Enquiry form" hint="The form link is written into the caption.">
+              <Field label="Enquiry form" hint={activeForms.length ? 'The call to action links to this form.' : 'No form yet. Create one in the Enquiry forms tab to get a link.'}>
                 <Select value={formId} onChange={(e) => setFormId(e.target.value)}>
                   <option value="">No form</option>
-                  {forms?.forms?.filter((f: any) => f.isActive).map((f: any) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                  {activeForms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
                 </Select>
               </Field>
               <Field label="Concepts"><Segmented value={count} onChange={setCount} items={[{ value: '3', label: 'Three distinct angles' }, { value: '1', label: 'One' }]} /></Field>
@@ -155,7 +162,7 @@ export function CreatePanel({ customer, onClose }: { customer: CustomerLite; onC
         </div>
 
         <div className="min-w-0">
-          {mode === 'manual' && type !== 'VIDEO' && type !== 'CUSTOM' && <div className="mx-auto max-w-[555px]"><p className="t-label mb-2">Preview</p><LinkedInPreview author={customer.name} authorSub={customer.industry} avatarUrl={customer.logoUrl} caption={manual.caption || 'Your post text appears here as it will on LinkedIn.'} hashtags={manual.hashtags} mediaPlaceholder="Add images or a video after creating the post" /></div>}
+          {mode === 'manual' && type !== 'VIDEO' && type !== 'CUSTOM' && <div className="mx-auto max-w-[555px]"><p className="t-label mb-2">Preview</p><LinkedInPreview author={customer.name} authorSub={customer.industry} avatarUrl={customer.logoUrl} caption={linked(manual.caption || 'Your post text appears here as it will on LinkedIn.')} hashtags={manual.hashtags} mediaPlaceholder="Add images or a video after creating the post" /></div>}
           {mode === 'ai' && !genId && type !== 'VIDEO' && type !== 'CUSTOM' && <Notice title="How this works">VoilaMark drafts {count === '3' ? 'three concepts with different angles' : 'one concept'} from the brief and the customer's brand profile. Pick one to edit; nothing is published without the customer's approval.</Notice>}
           {pending && <div className="grid gap-4 lg:grid-cols-3">{[0, 1, 2].slice(0, Number(count)).map((i) => <div key={i} className="surface flex flex-col gap-3 p-4"><Skeleton className="h-9 w-40" /><Skeleton className="h-24 w-full" /><Skeleton className="aspect-[1.6] w-full" /></div>)}</div>}
           {g && ['FAILED', 'BLOCKED'].includes(g.status) && <ErrorNote>{g.error}</ErrorNote>}
@@ -164,7 +171,7 @@ export function CreatePanel({ customer, onClose }: { customer: CustomerLite; onC
               {concepts.map((c: any, i: number) => (
                 <div key={i} className="flex min-w-0 flex-col gap-2.5">
                   <div className="flex items-center justify-between"><p className="text-[12.5px] font-semibold text-muted-foreground">Concept {i + 1} · {c.angle}</p></div>
-                  <LinkedInPreview compact author={customer.name} authorSub={customer.industry} avatarUrl={customer.logoUrl} caption={c.caption} hashtags={c.hashtags} mediaPlaceholder={`Visual: ${c.visual.subject}`} />
+                  <LinkedInPreview compact author={customer.name} authorSub={customer.industry} avatarUrl={customer.logoUrl} caption={linked(c.caption, c.cta || cta)} hashtags={c.hashtags} mediaPlaceholder={`Visual: ${c.visual.subject}`} />
                   <Button variant="secondary" loading={busy} onClick={() => choose(i)} icon={<Check className="size-4" />}>Use this concept</Button>
                 </div>
               ))}

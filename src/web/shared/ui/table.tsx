@@ -1,8 +1,9 @@
 /**
  * Dense data table: sticky header, row hover, optional selection, keyboard-friendly row open.
  */
-import type { ReactNode } from 'react';
-import { cx } from './core';
+import { useState, type ReactNode } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Button, cx } from './core';
 
 export interface Column<T> {
   key: string;
@@ -16,14 +17,21 @@ export interface Column<T> {
 
 const HIDE: Record<string, string> = { md: 'hidden md:table-cell', lg: 'hidden lg:table-cell', xl: 'hidden xl:table-cell' };
 
-export function DataTable<T extends { id: string }>({ rows, columns, onRowClick, selected, onToggle, onToggleAll, activeId, empty, dense }: {
+export function DataTable<T extends { id: string }>({ rows, columns, onRowClick, selected, onToggle, onToggleAll, activeId, empty, dense, pageSize }: {
   rows: T[]; columns: Column<T>[]; onRowClick?: (row: T) => void;
   selected?: Set<string>; onToggle?: (id: string) => void; onToggleAll?: (all: boolean) => void; activeId?: string | null; empty?: ReactNode; dense?: boolean;
+  /** Splits the rows into pages. Leave out to show every row. */
+  pageSize?: number;
 }) {
+  const [page, setPage] = useState(0);
+  const pages = pageSize ? Math.max(1, Math.ceil(rows.length / pageSize)) : 1;
+  const at = Math.min(page, pages - 1); // rows can shrink while a later page is open
+  const shown = pageSize ? rows.slice(at * pageSize, (at + 1) * pageSize) : rows;
   const selectable = !!selected && !!onToggle;
   const allOn = selectable && rows.length > 0 && rows.every((r) => selected!.has(r.id));
   if (!rows.length && empty) return <>{empty}</>;
   return (
+    <>
     <div className="overflow-x-auto scrollbar-thin">
       <table className="w-full border-separate border-spacing-0 text-[13.5px]">
         <thead>
@@ -41,7 +49,7 @@ export function DataTable<T extends { id: string }>({ rows, columns, onRowClick,
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
+          {shown.map((r) => (
             <tr
               key={r.id}
               onClick={onRowClick ? () => onRowClick(r) : undefined}
@@ -64,5 +72,16 @@ export function DataTable<T extends { id: string }>({ rows, columns, onRowClick,
         </tbody>
       </table>
     </div>
+    {pageSize && pages > 1 && (
+      <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
+        <p className="text-[12.5px] text-muted-foreground tabular" aria-live="polite">{at * pageSize + 1}–{at * pageSize + shown.length} of {rows.length}</p>
+        <div className="flex items-center gap-2">
+          <Button size="sm" disabled={at === 0} onClick={() => setPage(at - 1)} icon={<ChevronLeft className="size-4" />}>Previous</Button>
+          <span className="text-[12.5px] font-semibold tabular">Page {at + 1} of {pages}</span>
+          <Button size="sm" disabled={at === pages - 1} onClick={() => setPage(at + 1)}>Next<ChevronRight className="size-4" /></Button>
+        </div>
+      </nav>
+    )}
+    </>
   );
 }

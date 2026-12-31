@@ -100,3 +100,37 @@ describe('AI content, images and approval (part of acceptance test 2)', () => {
     expect((await cust.get(`/api/assets/${img.id}/file`)).status).toBe(200);
   });
 });
+
+describe('Approving several posts at once', () => {
+  const make = async (title: string, status: any = 'IN_REVIEW', owner = customerId) => (await db()).contentItem.create({ data: { customerId: owner, type: 'LINKEDIN_POST', title, caption: `${title} caption`, status } });
+  const ref = (c: { id: string; updatedAt: Date }) => ({ id: c.id, updatedAt: c.updatedAt.toISOString() });
+
+  it('approves the chosen posts and leaves the others waiting', async () => {
+    const [a, b, c] = [await make('Bulk A'), await make('Bulk B'), await make('Bulk C')];
+    const r = await cust.post('/api/content/approve-selected').send({ items: [ref(a), ref(b), ref(a)] });
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ approved: [a.id, b.id], failed: [] });
+    const d = await db();
+    const done = await d.contentItem.findUniqueOrThrow({ where: { id: a.id } });
+    expect(done.status).toBe('APPROVED');
+    expect(done.approvedHash).toBeTruthy();
+    expect((await d.contentItem.findUniqueOrThrow({ where: { id: c.id } })).status).toBe('IN_REVIEW');
+    expect(await d.contentEvent.count({ where: { contentId: a.id, action: 'APPROVED' } })).toBe(1);
+  });
+
+  it('skips drafts, changed posts and other customers\' posts, with a reason for each', async () => {
+    const d = await db();
+    const beta = await d.customer.findFirstOrThrow({ where: { name: 'Beta Realty' } });
+    const [good, draft, changed, foreign] = [await make('Good'), await make('Draft', 'DRAFT'), await make('Changed'), await make('Foreign', 'IN_REVIEW', beta.id)];
+    await d.contentItem.update({ where: { id: changed.id }, data: { caption: 'Edited after the customer opened the page', updatedAt: new Date(changed.updatedAt.getTime() + 5000) } });
+    const r = await cust.post('/api/content/approve-selected').send({ items: [good, draft, changed, foreign].map(ref) });
+    expect(r.body.approved).toEqual([good.id]);
+    expect(r.body.failed.map((x: any) => x.id)).toEqual([draft.id, changed.id, foreign.id]);
+    for (const x of [changed, foreign]) expect((await d.contentItem.findUniqueOrThrow({ where: { id: x.id } })).status).toBe('IN_REVIEW');
+  });
+
+  it('is only for the customer', async () => {
+    const x = await make('Staff try');
+    expect((await emp.post('/api/content/approve-selected').send({ items: [ref(x)] })).status).toBe(403);
+  });
+});

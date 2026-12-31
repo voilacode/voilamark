@@ -26,10 +26,17 @@ function Content() {
   const tab = params.get('tab') ?? 'approvals';
   const status = tab === 'approvals' ? 'IN_REVIEW' : tab === 'scheduled' ? 'APPROVED,SCHEDULED,PUBLISHING' : 'PUBLISHED';
   const { data, loading, reload } = useApi<any>(`/content?status=${status}`);
-  const { data: counts } = useApi<any>('/content?status=IN_REVIEW');
+  const { data: counts, reload: reloadCounts } = useApi<any>('/content?status=IN_REVIEW');
   const [changes, setChanges] = useState<any>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [confirming, setConfirming] = useState(false);
   const toast = useToast();
-  const approve = async (id: string) => { try { await api.post(`/content/${id}/approve`, {}); toast.success('Approved', 'Your team will schedule it.'); reload(); } catch (e: any) { toast.error('Not approved', e.message); } };
+  const waiting: any[] = tab === 'approvals' ? data?.items ?? [] : [];
+  const chosen = waiting.filter((x) => picked.has(x.id));
+  const allOn = waiting.length > 0 && chosen.length === waiting.length;
+  const pick = (id: string) => setPicked((old) => { const n = new Set(old); if (!n.delete(id)) n.add(id); return n; });
+  const refresh = () => { reload(); reloadCounts(); };
+  const approve = async (id: string) => { try { await api.post(`/content/${id}/approve`, {}); toast.success('Approved', 'Your team will schedule it.'); refresh(); } catch (e: any) { toast.error('Not approved', e.message); } };
   return (
     <>
       <PageHeader title="Content" description="Posts prepared for you by Voilacode. Nothing is published without your approval." />
@@ -37,14 +44,23 @@ function Content() {
       {loading && !data ? <RowsSkeleton /> : !data?.items?.length ? (
         <div className="surface"><Empty icon={<CheckCircle2 className="size-4" />} title={tab === 'approvals' ? 'Nothing to approve' : tab === 'scheduled' ? 'Nothing scheduled' : 'Nothing published yet'}>{tab === 'approvals' ? 'When your team sends a post for approval, it appears here with a preview.' : undefined}</Empty></div>
       ) : tab === 'approvals' ? (
+        <>
+        {waiting.length > 1 && (
+          <div className="surface sticky top-2 z-10 mb-5 flex flex-wrap items-center gap-3 px-4 py-3">
+            <label className="flex cursor-pointer items-center gap-2.5 text-[14px] font-semibold"><input type="checkbox" checked={allOn} ref={(el) => { if (el) el.indeterminate = chosen.length > 0 && !allOn; }} onChange={() => setPicked(allOn ? new Set() : new Set(waiting.map((x) => x.id)))} className="size-4 accent-[var(--color-primary)]" />Select all {waiting.length} posts</label>
+            <Button variant="primary" className="ml-auto" disabled={!chosen.length} icon={<CheckCircle2 className="size-4" />} onClick={() => setConfirming(true)}>{chosen.length ? `Approve ${chosen.length} selected` : 'Approve selected'}</Button>
+          </div>
+        )}
         <div className="grid gap-6 lg:grid-cols-2 2xl:grid-cols-3">
           {data.items.map((it: any) => (
             <article key={it.id} className="flex flex-col gap-3">
+              {waiting.length > 1 && <label className="flex cursor-pointer items-center gap-2.5 text-[13.5px] font-semibold"><input type="checkbox" checked={picked.has(it.id)} onChange={() => pick(it.id)} className="size-4 shrink-0 accent-[var(--color-primary)]" /><span className="truncate">{it.title}</span></label>}
               <LinkedInPreview author={customer?.name ?? ''} caption={it.caption} hashtags={it.hashtags} mediaUrl={it.thumbUrl} mediaKind={it.media?.[0] && it.videoId ? 'video' : 'image'} />
               <div className="flex gap-2"><Button variant="primary" className="flex-1" icon={<CheckCircle2 className="size-4" />} onClick={() => approve(it.id)}>Approve</Button><Button className="flex-1" icon={<MessageSquareWarning className="size-4" />} onClick={() => setChanges(it)}>Request changes</Button></div>
             </article>
           ))}
         </div>
+        </>
       ) : (
         <div className="surface divide-y divide-border">
           {data.items.map((it: any) => (
@@ -57,8 +73,29 @@ function Content() {
           ))}
         </div>
       )}
-      {changes && <ChangesModal item={changes} onClose={() => setChanges(null)} onDone={() => { setChanges(null); reload(); }} />}
+      {changes && <ChangesModal item={changes} onClose={() => setChanges(null)} onDone={() => { setChanges(null); refresh(); }} />}
+      {confirming && <ApproveModal items={chosen} onClose={() => setConfirming(false)} onDone={() => { setConfirming(false); setPicked(new Set()); refresh(); }} />}
     </>
+  );
+}
+
+function ApproveModal({ items, onClose, onDone }: { items: any[]; onClose: () => void; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const go = async () => {
+    setBusy(true);
+    try {
+      const r = await api.post('/content/approve-selected', { items: items.map((x) => ({ id: x.id, updatedAt: x.updatedAt })) });
+      if (r.approved.length) toast.success(`${r.approved.length} ${r.approved.length === 1 ? 'post' : 'posts'} approved`, 'Your team will schedule them.');
+      if (r.failed.length) toast.error(`${r.failed.length} not approved`, r.failed[0].reason);
+      onDone();
+    } catch (e: any) { toast.error('Not approved', e.message); setBusy(false); }
+  };
+  return (
+    <Modal open onClose={onClose} title={`Approve ${items.length} ${items.length === 1 ? 'post' : 'posts'}?`} description="Your team can schedule these posts after you approve them."
+      footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy} disabled={!items.length} onClick={go}>Approve {items.length}</Button></>}>
+      <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto text-[14px]">{items.map((x) => <li key={x.id} className="flex gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" /><span className="min-w-0">{x.title}</span></li>)}</ul>
+    </Modal>
   );
 }
 

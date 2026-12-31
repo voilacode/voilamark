@@ -12,7 +12,8 @@ import { generateJson, ProviderUnavailable } from '../lib/providers/openai.js';
 import { QueryPlanSchema, queryPlanPrompt, ProspectAssessmentSchema, prospectPrompt, brandContext } from '../lib/ai.js';
 import { BudgetError } from '../lib/usage.js';
 import { fetchPage, pickInformativeLinks } from '../lib/web-fetch.js';
-import { registrableDomain, isPlatformDomain, nameMatches, checkEmail, confidence } from '../lib/verify.js';
+import { registrableDomain, isPlatformDomain, nameMatches, checkEmail, businessPhone, confidence } from '../lib/verify.js';
+import { mergeWebsiteLinks } from '../lib/people.js';
 import { isSuppressed } from '../lib/unsubscribe.js';
 import { notifyUsers } from '../lib/notify.js';
 import { getSetting } from '../lib/settings.js';
@@ -49,7 +50,7 @@ export async function runDiscovery(job: Job) {
     if (!queries.length) {
       try {
         const p = queryPlanPrompt(brandContext(c, b), s.mode, s.brief, f, max);
-        queries = (await generateJson({ customerId: c.id, purpose: 'DISCOVERY_QUERIES', system: p.system, user: p.user, schema: QueryPlanSchema, idempotencyKey: `plan:${s.id}`, credits: 0, refId: s.id, maxOutputTokens: 600 })).data.queries.slice(0, max);
+        queries = (await generateJson({ customerId: c.id, purpose: 'DISCOVERY_QUERIES', system: p.system, user: p.user, schema: QueryPlanSchema, idempotencyKey: `plan:${s.id}`, credits: 0, refId: s.id, maxOutputTokens: 3000 })).data.queries.slice(0, max);
       } catch (e) {
         if (!isBlocked(e)) throw e;
         queries = fallbackQueries(s.mode, s.brief, f, max); // AI not available: deterministic queries
@@ -92,9 +93,20 @@ export async function runDiscovery(job: Job) {
 }
 
 const normText = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+/** The AI sometimes writes a placeholder instead of leaving a field empty. */
+const stated = (s?: string | null) => { const t = (s ?? '').trim(); return /^(unknown|none|n\/?a|not (stated|specified|available|mentioned|found))\.?$/i.test(t) ? '' : t; };
+
+type Profile = { summary: string; services: string[]; size: string; phoneSourceUrl: string | null };
+/** Newer details win; an empty new value never erases what an earlier source said. */
+const mergeProfile = (old: Partial<Profile> | undefined, next: Profile): Profile => ({
+  summary: next.summary || old?.summary || '',
+  services: next.services.length ? next.services : old?.services ?? [],
+  size: next.size || old?.size || '',
+  phoneSourceUrl: old?.phoneSourceUrl ?? next.phoneSourceUrl,
+});
 
 export async function verifyProspect(job: Job) {
-  const { resultId } = job.payload as { resultId: string };
+  const { resultId, run } = job.payload as { resultId: string; run?: string }; // run: set when a person asks to verify again
   const d = await db();
   const r = await d.discoveryResult.findUniqueOrThrow({ where: { id: resultId } });
   if (r.prospectId) return;
@@ -107,27 +119,32 @@ export async function verifyProspect(job: Job) {
   const onPlatform = isPlatformDomain(sourceDomain);
   let pageText = '';
   let pageEmails: Array<{ email: string; url: string }> = [];
+  const pagePhones: Array<{ phone: string; url: string }> = [];
+  const addPhones = (p: { url: string; phones: string[] }) => pagePhones.push(...p.phones.map((phone) => ({ phone, url: p.url })));
   if (!onPlatform) {
     try {
       const p = await fetchPage(r.url);
       pageText = p.text;
       pageEmails = p.emails.map((email) => ({ email, url: p.url }));
+      addPhones(p);
       checks.source = { ok: true, note: 'Source page read (robots.txt allowed)' };
     } catch (e: any) { checks.source = { ok: null, note: `Source page not read: ${String(e.message).slice(0, 120)}` }; }
   } else checks.source = { ok: null, note: `${sourceDomain} is a platform; only the search snippet is used` };
 
   // 2. AI relevance, buyer/vendor, intent and fit (grounded in the text above).
   let a: any;
+  let aiBlocked = '';
   try {
     const p = prospectPrompt(brandContext(c, b), s.mode, s.brief, { title: r.title, snippet: r.snippet ?? '', url: r.url, date: r.publishedAt?.toISOString().slice(0, 10), pageText });
-    a = (await generateJson({ customerId: c.id, purpose: 'VERIFY_PROSPECT', system: p.system, user: p.user, schema: ProspectAssessmentSchema, idempotencyKey: `verify:${r.id}`, credits: (await getSetting('credits')).verify, refId: r.id, maxOutputTokens: 900 })).data;
+    a = (await generateJson({ customerId: c.id, purpose: 'VERIFY_PROSPECT', system: p.system, user: p.user, schema: ProspectAssessmentSchema, idempotencyKey: run ? `verify:${r.id}:${run}` : `verify:${r.id}`, credits: (await getSetting('credits')).verify, refId: r.id, maxOutputTokens: 3000 })).data;
   } catch (e) {
     if (!isBlocked(e)) throw e;
     a = null;
+    aiBlocked = String((e as Error).message ?? '');
   }
 
   // 3. Company identity: the company's own website must exist and its title must match the name.
-  const companyName = a?.companyName?.trim() || '';
+  const companyName = stated(a?.companyName);
   let website: string | null = null;
   if (!onPlatform && sourceDomain) website = `https://${sourceDomain}`;
   else if (a?.website) {
@@ -137,6 +154,7 @@ export async function verifyProspect(job: Job) {
   }
   const domain = website ? registrableDomain(website) : null;
   let identityConfirmed = false; let websiteReachable = false;
+  let siteLinkedin: string[] = [];
   if (website && companyName) {
     try {
       const home = await fetchPage(website);
@@ -144,9 +162,11 @@ export async function verifyProspect(job: Job) {
       identityConfirmed = nameMatches(companyName, `${home.title} ${home.description}`, domain!);
       checks.identity = { ok: identityConfirmed, note: identityConfirmed ? `Website title “${home.title.slice(0, 80)}” matches` : `Website title “${home.title.slice(0, 80)}” does not clearly match “${companyName}”` };
       pageEmails.push(...home.emails.map((email) => ({ email, url: home.url })));
-      if (!pageEmails.length) {
+      addPhones(home);
+      if (identityConfirmed) siteLinkedin = home.linkedin;
+      if (!pageEmails.length || !businessPhone(pagePhones.map((x) => x.phone))) {
         const contact = pickInformativeLinks(home.links, 6).find((l) => /contact/.test(l));
-        if (contact) { try { const cp = await fetchPage(contact); pageEmails.push(...cp.emails.map((email) => ({ email, url: cp.url }))); } catch { /* skip */ } }
+        if (contact) { try { const cp = await fetchPage(contact); pageEmails.push(...cp.emails.map((email) => ({ email, url: cp.url }))); addPhones(cp); } catch { /* skip */ } }
       }
     } catch (e: any) { checks.identity = { ok: false, note: `Company website not reachable: ${String(e.message).slice(0, 100)}` }; }
   } else checks.identity = { ok: null, note: companyName ? 'No company website found in the source' : 'Company not identified' };
@@ -164,11 +184,23 @@ export async function verifyProspect(job: Job) {
   }
   if (!checks.contact) checks.contact = { ok: false, note: 'No business email published on the company website' };
 
+  // A phone number is kept only when the website is confirmed to be the company's own.
+  const phone = identityConfirmed ? businessPhone(pagePhones.map((x) => x.phone)) : null;
+  const inSource = (s: string) => !!s && normText(`${r.title} ${r.snippet} ${pageText}`).includes(normText(s));
+  const size = stated(a?.companySize);
+  const profile = {
+    summary: stated(a?.companySummary),
+    services: ((a?.companyServices ?? []) as string[]).map(stated).filter(Boolean),
+    size: inSource(size) ? size : '', // shown only when the source says it
+    phoneSourceUrl: phone ? pagePhones.find((x) => x.phone.replace(/\s+/g, ' ').trim().startsWith(phone))?.url ?? null : null,
+  };
+  const requirement = stated(a?.requirement);
+
   // 5. Evidence and scores.
   const quote = a?.evidenceQuote?.trim() || '';
   const evidenceVerbatim = !!quote && normText(`${r.title} ${r.snippet} ${pageText}`).includes(normText(quote).slice(0, 120));
   checks.evidence = { ok: s.mode === 'REQUIREMENT' ? evidenceVerbatim : null, note: quote ? (evidenceVerbatim ? 'Evidence quote found verbatim in the source' : 'Evidence quote could not be matched to the source; ignored') : 'No explicit requirement stated' };
-  checks.relevance = a ? { ok: a.isRelevant && !a.isVendorOrJobPost, note: (a.reasons ?? []).join(' · ') || (a.isVendorOrJobPost ? 'Seller, agency or job post' : '') } : { ok: null, note: 'AI verification is not available; needs a person to review' };
+  checks.relevance = a ? { ok: a.isRelevant && !a.isVendorOrJobPost, note: (a.reasons ?? []).join(' · ') || (a.isVendorOrJobPost ? 'Seller, agency or job post' : '') } : { ok: null, note: `Not checked by AI: ${aiBlocked || 'AI is not available'}` };
   const conf = confidence({ identityConfirmed, websiteReachable, emailStatus, evidenceVerbatim, dated: !!r.publishedAt });
   const fit = a?.fitScore ?? null;
   const intent = a ? (evidenceVerbatim ? a.intentScore : Math.min(a.intentScore, 20)) : null;
@@ -193,7 +225,9 @@ export async function verifyProspect(job: Job) {
         fitScore: Math.max(existing.fitScore ?? 0, fit ?? 0) || null, intentScore: Math.max(existing.intentScore ?? 0, intent ?? 0) || null, confidenceScore: Math.max(existing.confidenceScore ?? 0, conf),
         ...(keep || existing.status === 'VERIFIED' ? {} : { status, rejectReason }),
         ...(!existing.email && email ? { email, emailSourceUrl, emailStatus } : {}),
-        ...(!existing.requirement && evidenceVerbatim && a?.requirement ? { requirement: a.requirement } : {}),
+        ...(!stated(existing.requirement) && evidenceVerbatim && requirement ? { requirement } : {}),
+        ...(!existing.phone && phone ? { phone } : {}),
+        verification: { ...(existing.verification as any), profile: mergeProfile((existing.verification as any)?.profile, profile), people: mergeWebsiteLinks((existing.verification as any)?.people, siteLinkedin, website ?? r.url) } as any,
       },
     });
     prospectId = upd.id;
@@ -203,8 +237,8 @@ export async function verifyProspect(job: Job) {
         customerId: c.id, dedupeKey, searchId: s.id, companyName: companyName || null, website, domain, industry: a?.industry || null, location: a?.location || null,
         personName: a?.personName && normText(`${r.title} ${r.snippet} ${pageText}`).includes(normText(a.personName)) ? a.personName : null,
         personTitle: a?.personTitle && normText(`${r.title} ${r.snippet} ${pageText}`).includes(normText(a.personTitle)) ? a.personTitle : null,
-        email, emailSourceUrl, emailStatus, requirement: evidenceVerbatim ? a?.requirement || null : null, evidence, sourceUrls: [r.url],
-        fitScore: fit, intentScore: intent, confidenceScore: conf, verification: checks, status, rejectReason,
+        email, emailSourceUrl, emailStatus, phone, requirement: evidenceVerbatim ? requirement || null : null, evidence, sourceUrls: [r.url],
+        fitScore: fit, intentScore: intent, confidenceScore: conf, verification: { ...checks, profile, people: mergeWebsiteLinks(undefined, siteLinkedin, website ?? r.url) } as any, status, rejectReason,
       },
     });
     prospectId = p.id;

@@ -50,6 +50,20 @@ export async function checkEmail(email: string, companyDomain: string | null): P
   return { status: 'VALID', reasons };
 }
 
+/** First number that is clearly a phone number. Dates, registration numbers and long ids are skipped. */
+export function businessPhone(candidates: string[]): string | null {
+  for (const raw of candidates) {
+    const p = raw.replace(/\s+/g, ' ').trim();
+    const digits = p.replace(/\D/g, '');
+    if (/\b(19|20)\d{2}\s*[-./]\s*(19|20)?\d{2}\b/.test(p) || /^(\d)\1+$/.test(digits)) continue;
+    const international = p.startsWith('+') && digits.length >= 10 && digits.length <= 15;
+    const indian = /^(0|91|0091)?[6-9]\d{9}$/.test(digits) || /^0[1-9]\d{9}$/.test(digits) || /^1800\d{6,7}$/.test(digits);
+    const formatted = digits.length === 10 && /^\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}$/.test(p);
+    if (international || indian || formatted) return p.slice(0, 40);
+  }
+  return null;
+}
+
 export function confidence(c: { identityConfirmed: boolean; websiteReachable: boolean; emailStatus: string; evidenceVerbatim: boolean; dated: boolean }) {
   let s = 0;
   if (c.identityConfirmed) s += 35;

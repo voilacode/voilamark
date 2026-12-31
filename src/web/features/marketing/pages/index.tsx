@@ -95,7 +95,7 @@ function Approvals({ customerId }: { customerId: string | null }) {
             <span className="flex items-center gap-1.5 font-semibold">{it.status === 'IN_REVIEW' ? <Clock className="size-3.5 text-warning" /> : <AlertTriangle className="size-3.5 text-error" />}{STATUS_UI[it.status].label}</span>
             <span className="text-muted-foreground">{it.customerName} · {timeAgo(it.updatedAt)}</span>
           </div>
-          <div className="pointer-events-none"><LinkedInPreview compact author={it.customerName} caption={it.caption} hashtags={it.hashtags} mediaUrl={it.thumbUrl} /></div>
+          <div className="pointer-events-none"><LinkedInPreview compact links={false} author={it.customerName} caption={it.caption} hashtags={it.hashtags} mediaUrl={it.thumbUrl} /></div>
         </button>
       ))}
     </div>

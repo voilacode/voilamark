@@ -7,8 +7,8 @@ import { useState } from 'react';
 import { Globe2, ThumbsUp, MessageSquare, Repeat2, Send, Play, MoreHorizontal } from 'lucide-react';
 import { Avatar, cx } from './core';
 
-export function LinkedInPreview({ author, authorSub, avatarUrl, caption, hashtags = [], mediaUrl, mediaKind = 'image', mediaPlaceholder, compact, linkUrl }: {
-  author: string; authorSub?: string; avatarUrl?: string | null; caption: string; hashtags?: string[]; mediaUrl?: string | null; mediaKind?: 'image' | 'video'; mediaPlaceholder?: string; compact?: boolean; linkUrl?: string | null;
+export function LinkedInPreview({ author, authorSub, avatarUrl, caption, hashtags = [], mediaUrl, mediaKind = 'image', mediaPlaceholder, compact, links = true }: {
+  author: string; authorSub?: string; avatarUrl?: string | null; caption: string; hashtags?: string[]; mediaUrl?: string | null; mediaKind?: 'image' | 'video'; mediaPlaceholder?: string; compact?: boolean; links?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const full = caption + (hashtags.length ? `\n\n${hashtags.map((h) => `#${h}`).join(' ')}` : '');
@@ -27,7 +27,7 @@ export function LinkedInPreview({ author, authorSub, avatarUrl, caption, hashtag
         <MoreHorizontal className="size-4 text-muted-foreground" />
       </header>
       <div className="whitespace-pre-wrap break-words px-3 pb-2 pt-2 leading-[1.45]">
-        {renderCaption(shown)}
+        {renderCaption(shown, links, /\S/.test(full[shown.length] ?? ''))}
         {long && !open && <>… <button onClick={() => setOpen(true)} className="text-muted-foreground hover:text-primary hover:underline">more</button></>}
       </div>
       {mediaUrl ? (
@@ -39,11 +39,6 @@ export function LinkedInPreview({ author, authorSub, avatarUrl, caption, hashtag
           <span><Play className="mx-auto mb-2 size-5 opacity-0" />{mediaPlaceholder}</span>
         </div>
       ) : null}
-      {linkUrl && !mediaUrl && (
-        <div className="mx-3 mb-2 rounded-md border border-border px-3 py-2 text-[12.5px]">
-          <p className="font-semibold">Enquiry form</p><p className="truncate text-muted-foreground">{new URL(linkUrl).host}</p>
-        </div>
-      )}
       <footer className="flex items-center justify-around border-t border-border px-2 py-1 text-[12.5px] font-semibold text-muted-foreground">
         {[[ThumbsUp, 'Like'], [MessageSquare, 'Comment'], [Repeat2, 'Repost'], [Send, 'Send']].map(([I, l]: any) => (
           <span key={l} className="flex items-center gap-1.5 px-2 py-2"><I className="size-4" />{!compact && l}</span>
@@ -53,7 +48,13 @@ export function LinkedInPreview({ author, authorSub, avatarUrl, caption, hashtag
   );
 }
 
-function renderCaption(text: string) {
-  const parts = text.split(/(https?:\/\/\S+|#[\p{L}\p{N}_]+)/u);
-  return parts.map((p, i) => (/^https?:\/\//.test(p) || /^#/.test(p) ? <span key={i} className="font-semibold text-[#0A66C2] dark:text-[#70B5F9]">{p}</span> : <span key={i}>{p}</span>));
+/** Links and hashtags as they look in the feed. `cut` means the text stops mid-word, so a link at the end is incomplete and not clickable. */
+export function renderCaption(text: string, links = true, cut = false) {
+  const parts = text.split(/(https?:\/\/\S*[^\s.,;:!?)]|#[\p{L}\p{N}_]+)/u);
+  const style = 'font-semibold text-[#0A66C2] dark:text-[#70B5F9]';
+  return parts.map((p, i) => {
+    const url = /^https?:\/\//.test(p);
+    if (url && links && !(cut && !parts.slice(i + 1).join(''))) return <a key={i} href={p} target="_blank" rel="noreferrer noopener" className={cx(style, 'break-all underline underline-offset-2')}>{p}</a>;
+    return url || /^#/.test(p) ? <span key={i} className={style}>{p}</span> : <span key={i}>{p}</span>;
+  });
 }
